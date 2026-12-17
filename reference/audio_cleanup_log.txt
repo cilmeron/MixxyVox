@@ -1,0 +1,23 @@
+DISABLE {0.0.0.00000000}.{30e0a772-0e35-47e2-a728-2e2df23395a5} | Voicemeeter In 3 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.0.00000000}.{560b3740-7761-4365-baf5-b526e4526148} | VoiceMeeter Aux Input (VB-Audio Virtual Cable) -> hr=0x00000000
+DISABLE {0.0.0.00000000}.{574265ea-9015-4cf6-bff8-a894cc88e008} | Voicemeeter In 5 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.0.00000000}.{8607ae90-0047-4c85-87e1-07097614ae29} | Voicemeeter In 2 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.0.00000000}.{a53da592-ae6a-4c7c-807a-50835c6b34f7} | Voicemeeter In 4 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+KEEP    {0.0.0.00000000}.{b4c85f39-73c1-43ba-9890-d61376ac7fc6} | Voicemeeter Input (VB-Audio Voicemeeter VAIO) | vis hr=0x00000000
+RENAME  -> 'VoxMix 5.1' hr=0x00000000
+SPEAKER 5.1 (0x3F) -> phys hr=0x00000000, fullrange hr=0x00000000
+FORMAT  5.1 48kHz 16-bit -> hr=0x00000000
+DEFAULT -> Console=0x00000000 Multimedia=0x00000000 Comm=0x00000000
+DISABLE {0.0.0.00000000}.{e6167c42-2988-45a4-a743-48c9c337708d} | Voicemeeter VAIO3 Input (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.0.00000000}.{e8a5f1bb-0d7f-4fba-9239-4b65282ac049} | Voicemeeter AUX Input (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.0.00000000}.{ec67760b-71f1-47a5-a53d-9fb78501a91e} | Voicemeeter In 1 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{070023b8-d8a4-481a-88d9-9ba8f19fbead} | Voicemeeter Out A3 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{37f055dd-8d77-4842-ac13-210f18c41e72} | Voicemeeter Out B3 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{58daae57-8426-4311-9dcf-2dc9e8b4bca8} | Voicemeeter Out A5 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{7aa1482f-27ff-4846-a92f-8c937e128dc9} | Voicemeeter Out A2 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{a4abd262-6754-4b8d-a69d-ece4f6d3392a} | Voicemeeter Out A1 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{afafd45a-1d17-4933-9549-89c05c647dac} | Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{b8237f41-6de9-405a-8cf0-313026c3eeef} | Voicemeeter Out A4 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{ce052743-4b40-4f28-bec9-80c34953eded} | VoiceMeeter Output (VB-Audio Virtual Cable) -> hr=0x00000000
+DISABLE {0.0.1.00000000}.{e4120f10-7a53-4d18-9eb5-ccee77c52bab} | Voicemeeter Out B2 (VB-Audio Voicemeeter VAIO) -> hr=0x00000000
+DONE (CLEANUP): kept_51=true, disabled=17 extra virtual endpoints.

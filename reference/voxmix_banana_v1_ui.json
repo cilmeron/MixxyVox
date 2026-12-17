@@ -1,0 +1,17 @@
+{
+  "nodes": [
+    {
+      "class": "Winit Thread Event Target",
+      "depth": 0,
+      "frame": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "role": "Pane"
+    }
+  ],
+  "truncated": false,
+  "windows": 2
+}

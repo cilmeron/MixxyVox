@@ -1,0 +1,4106 @@
+{
+  "nodes": [
+    {
+      "class": "Winit Thread Event Target",
+      "depth": 0,
+      "frame": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "role": "Pane"
+    },
+    {
+      "class": "Window Class",
+      "depth": 0,
+      "frame": {
+        "h": 1136,
+        "w": 1942,
+        "x": 114,
+        "y": 114
+      },
+      "role": "Window",
+      "title": "VoxMix Banana 5.1 — Studio WASAPI Mixer & Real-Time AC-3 TOSLINK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 34,
+        "w": 1920,
+        "x": 125,
+        "y": 125
+      },
+      "identifier": "TitleBar",
+      "role": "TitleBar",
+      "title": "VoxMix Banana 5.1 — Studio WASAPI Mixer & Real-Time AC-3 TOSLINK"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 33,
+        "w": 33,
+        "x": 125,
+        "y": 125
+      },
+      "identifier": "SystemMenuBar",
+      "role": "MenuBar",
+      "title": "System Menu Bar"
+    },
+    {
+      "depth": 3,
+      "frame": {
+        "h": 33,
+        "w": 33,
+        "x": 125,
+        "y": 125
+      },
+      "identifier": "Item 1",
+      "role": "MenuItem",
+      "title": "System"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 44,
+        "w": 71,
+        "x": 1834,
+        "y": 115
+      },
+      "identifier": "Minimize",
+      "role": "Button",
+      "title": "Minimize"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 44,
+        "w": 70,
+        "x": 1905,
+        "y": 115
+      },
+      "identifier": "Maximize",
+      "role": "Button",
+      "title": "Maximize"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 44,
+        "w": 71,
+        "x": 1975,
+        "y": 115
+      },
+      "identifier": "Close",
+      "role": "Button",
+      "title": "Close"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 86,
+        "x": 195,
+        "y": 172
+      },
+      "role": "Text",
+      "title": "VOXMIX"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 95,
+        "x": 293,
+        "y": 176
+      },
+      "role": "Text",
+      "title": "BANANA 5.1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 418,
+        "x": 195,
+        "y": 199
+      },
+      "role": "Text",
+      "title": "Native Rust WASAPI Mixer  |  Real-Time Dolby Digital AC-3 TOSLINK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 201,
+        "x": 647,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Auto-Setup 5.1 -> TOSLINK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 130,
+        "x": 860,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "5.1 Speaker Test"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 79,
+        "x": 1002,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "5.1 Guide"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 125,
+        "x": 1094,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Windows Sound"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 109,
+        "x": 1916,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Restart Audio"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 34,
+        "w": 93,
+        "x": 1811,
+        "y": 176
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 65,
+        "x": 1733,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Presets"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 165,
+        "x": 1542,
+        "y": 185
+      },
+      "role": "Text",
+      "title": "DOLBY DIGITAL 5.1 LIVE"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 378,
+        "x": 171,
+        "y": 1208
+      },
+      "role": "Text",
+      "title": "5.1 WASAPI + AC-3 TOSLINK Engine Running (48 kHz)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 396,
+        "x": 1629,
+        "y": 1209
+      },
+      "role": "Text",
+      "title": "48 kHz 5.1  |  256 blk (5.3 ms)  |  DSP 0.7%"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 105,
+        "x": 147,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Hardware In 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 147,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 147,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 209,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 270,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 114,
+        "w": 177,
+        "x": 147,
+        "y": 357
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 155,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 247,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 147,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 210,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 272,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 147,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 242,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 147,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 211,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 275,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 183,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 35,
+        "x": 257,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 208,
+        "y": 1098
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 105,
+        "x": 360,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Hardware In 2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 360,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 360,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 422,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 483,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 114,
+        "w": 177,
+        "x": 360,
+        "y": 357
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 368,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 460,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 360,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 423,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 485,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 360,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 455,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 360,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 424,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 488,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 396,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 35,
+        "x": 470,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 421,
+        "y": 1098
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 105,
+        "x": 573,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Hardware In 3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 573,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 573,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 635,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 696,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 114,
+        "w": 177,
+        "x": 573,
+        "y": 357
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 581,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 673,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 573,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 636,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 698,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 573,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 668,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 573,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 637,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 701,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 609,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 35,
+        "x": 683,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 634,
+        "y": 1098
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 122,
+        "x": 786,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Virtual 5.1 VAIO"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 786,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 779,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 840,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 902,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 108,
+        "w": 177,
+        "x": 786,
+        "y": 420
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 786,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 864,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 941,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 786,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 903,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 786,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 846,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 906,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 965,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 810,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 60,
+        "x": 881,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 870,
+        "y": 1044
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 116,
+        "x": 1046,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Virtual 5.1 AUX"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 1046,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 1038,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 1100,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 1161,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 108,
+        "w": 177,
+        "x": 1046,
+        "y": 420
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 1046,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 1123,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 1201,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 1046,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 1163,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1046,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1105,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1165,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1225,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 1070,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 60,
+        "x": 1140,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 1130,
+        "y": 1044
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 320,
+        "x": 1313,
+        "y": 258
+      },
+      "role": "Text",
+      "title": "OUTPUT DEVICES & TOSLINK AC-3 ENCODER"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 153,
+        "x": 1991,
+        "y": 257
+      },
+      "role": "Button",
+      "title": "+ B1/B2 Outputs"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 51,
+        "x": 1939,
+        "y": 257
+      },
+      "role": "Button",
+      "title": "Scan"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 19,
+        "x": 1323,
+        "y": 294
+      },
+      "role": "Text",
+      "title": "A1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 505,
+        "x": 1353,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 144,
+        "x": 1858,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 44,
+        "x": 2002,
+        "y": 295
+      },
+      "role": "Text",
+      "title": "0.6ms"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 19,
+        "x": 1323,
+        "y": 327
+      },
+      "role": "Text",
+      "title": "A2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 505,
+        "x": 1353,
+        "y": 323
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 144,
+        "x": 1858,
+        "y": 323
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 2002,
+        "y": 328
+      },
+      "role": "Text",
+      "title": "Idle"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 19,
+        "x": 1323,
+        "y": 359
+      },
+      "role": "Text",
+      "title": "A3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 505,
+        "x": 1353,
+        "y": 355
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 144,
+        "x": 1858,
+        "y": 355
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 2002,
+        "y": 361
+      },
+      "role": "Text",
+      "title": "Idle"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 229,
+        "x": 1313,
+        "y": 428
+      },
+      "role": "Text",
+      "title": "INTEGRATED RECORDER / PLAYER"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 83,
+        "x": 2060,
+        "y": 426
+      },
+      "role": "Button",
+      "title": "WAV 2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 87,
+        "x": 1973,
+        "y": 423
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 315,
+        "x": 1451,
+        "y": 465
+      },
+      "role": "Text",
+      "title": "Click Load to open WAV/MP3/FLAC/OGG"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 116,
+        "x": 2027,
+        "y": 466
+      },
+      "role": "Text",
+      "title": "00:00 / 00:00"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 52,
+        "x": 1451,
+        "y": 495
+      },
+      "role": "Button",
+      "title": "Load"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 33,
+        "x": 1504,
+        "y": 495
+      },
+      "role": "Button",
+      "title": "<<"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 47,
+        "x": 1537,
+        "y": 492
+      },
+      "role": "Button",
+      "title": "PLAY"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 57,
+        "x": 1585,
+        "y": 495
+      },
+      "role": "Button",
+      "title": "STOP"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 33,
+        "x": 1642,
+        "y": 495
+      },
+      "role": "Button",
+      "title": ">>"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 38,
+        "x": 1676,
+        "y": 492
+      },
+      "role": "Button",
+      "title": "REC"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 57,
+        "x": 1714,
+        "y": 492
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 150,
+        "x": 1313,
+        "y": 539
+      },
+      "role": "Slider"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 28,
+        "x": 1463,
+        "y": 543
+      },
+      "role": "Text",
+      "title": "Out:"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1491,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1533,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1575,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1617,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1659,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 150,
+        "x": 1994,
+        "y": 540
+      },
+      "role": "Slider"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 60,
+        "x": 1934,
+        "y": 540
+      },
+      "role": "Spinner",
+      "value": "0dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 473,
+        "x": 1313,
+        "y": 613
+      },
+      "role": "Text",
+      "title": "MASTER SECTION  |  5.1 OUTPUT BUSES (A1-A3 PHYSICAL / B1-B2 VIRTUAL)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 100,
+        "x": 2043,
+        "y": 610
+      },
+      "role": "Button",
+      "title": "6-Band EQ"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 24,
+        "x": 1320,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "A1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 47,
+        "x": 1418,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "DD 5.1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 73,
+        "x": 1320,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Physical Out 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1320,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1320,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1396,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1320,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1332,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1362,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 24,
+        "x": 1487,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "A2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 1609,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 73,
+        "x": 1487,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Physical Out 2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1487,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1487,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1563,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1487,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1498,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1528,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 24,
+        "x": 1653,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "A3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 1775,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 73,
+        "x": 1653,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Physical Out 3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1653,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1653,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1729,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1653,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1665,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1695,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 23,
+        "x": 1820,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "B1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 1942,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 66,
+        "x": 1820,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Virtual Out 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1820,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1820,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1896,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1820,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1831,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1861,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 23,
+        "x": 1986,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "B2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 2108,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 66,
+        "x": 1986,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Virtual Out 2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1986,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1986,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 2062,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1986,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1998,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 2028,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "class": "Winit Thread Event Target",
+      "depth": 0,
+      "frame": {
+        "h": 6,
+        "w": 6,
+        "x": 0,
+        "y": 0
+      },
+      "role": "Pane"
+    },
+    {
+      "class": "Window Class",
+      "depth": 0,
+      "frame": {
+        "h": 1136,
+        "w": 1942,
+        "x": 114,
+        "y": 114
+      },
+      "role": "Window",
+      "title": "VoxMix Banana 5.1 — Studio WASAPI Mixer & Real-Time AC-3 TOSLINK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 34,
+        "w": 1920,
+        "x": 125,
+        "y": 125
+      },
+      "identifier": "TitleBar",
+      "role": "TitleBar",
+      "title": "VoxMix Banana 5.1 — Studio WASAPI Mixer & Real-Time AC-3 TOSLINK"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 33,
+        "w": 33,
+        "x": 125,
+        "y": 125
+      },
+      "identifier": "SystemMenuBar",
+      "role": "MenuBar",
+      "title": "System Menu Bar"
+    },
+    {
+      "depth": 3,
+      "frame": {
+        "h": 33,
+        "w": 33,
+        "x": 125,
+        "y": 125
+      },
+      "identifier": "Item 1",
+      "role": "MenuItem",
+      "title": "System"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 44,
+        "w": 71,
+        "x": 1834,
+        "y": 115
+      },
+      "identifier": "Minimize",
+      "role": "Button",
+      "title": "Minimize"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 44,
+        "w": 70,
+        "x": 1905,
+        "y": 115
+      },
+      "identifier": "Maximize",
+      "role": "Button",
+      "title": "Maximize"
+    },
+    {
+      "depth": 2,
+      "frame": {
+        "h": 44,
+        "w": 71,
+        "x": 1975,
+        "y": 115
+      },
+      "identifier": "Close",
+      "role": "Button",
+      "title": "Close"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 86,
+        "x": 195,
+        "y": 172
+      },
+      "role": "Text",
+      "title": "VOXMIX"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 95,
+        "x": 293,
+        "y": 176
+      },
+      "role": "Text",
+      "title": "BANANA 5.1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 418,
+        "x": 195,
+        "y": 199
+      },
+      "role": "Text",
+      "title": "Native Rust WASAPI Mixer  |  Real-Time Dolby Digital AC-3 TOSLINK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 201,
+        "x": 647,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Auto-Setup 5.1 -> TOSLINK"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 130,
+        "x": 860,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "5.1 Speaker Test"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 79,
+        "x": 1002,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "5.1 Guide"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 125,
+        "x": 1094,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Windows Sound"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 109,
+        "x": 1916,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Restart Audio"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 34,
+        "w": 93,
+        "x": 1811,
+        "y": 176
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 65,
+        "x": 1733,
+        "y": 180
+      },
+      "role": "Button",
+      "title": "Presets"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 165,
+        "x": 1542,
+        "y": 185
+      },
+      "role": "Text",
+      "title": "DOLBY DIGITAL 5.1 LIVE"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 378,
+        "x": 171,
+        "y": 1208
+      },
+      "role": "Text",
+      "title": "5.1 WASAPI + AC-3 TOSLINK Engine Running (48 kHz)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 396,
+        "x": 1629,
+        "y": 1209
+      },
+      "role": "Text",
+      "title": "48 kHz 5.1  |  256 blk (5.3 ms)  |  DSP 0.7%"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 105,
+        "x": 147,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Hardware In 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 147,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 147,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 209,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 270,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 114,
+        "w": 177,
+        "x": 147,
+        "y": 357
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 155,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 247,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 147,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 210,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 272,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 147,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 242,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 147,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 211,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 275,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 183,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 35,
+        "x": 257,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 208,
+        "y": 1098
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 105,
+        "x": 360,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Hardware In 2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 360,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 360,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 422,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 483,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 114,
+        "w": 177,
+        "x": 360,
+        "y": 357
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 368,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 460,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 360,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 423,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 485,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 360,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 455,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 360,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 424,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 488,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 396,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 35,
+        "x": 470,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 421,
+        "y": 1098
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 105,
+        "x": 573,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Hardware In 3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 573,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 573,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 635,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 25,
+        "w": 54,
+        "x": 696,
+        "y": 327
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 114,
+        "w": 177,
+        "x": 573,
+        "y": 357
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 581,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 102,
+        "w": 69,
+        "x": 673,
+        "y": 480
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 573,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 636,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 55,
+        "x": 698,
+        "y": 591
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 573,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 87,
+        "x": 668,
+        "y": 627
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 573,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 637,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 56,
+        "x": 701,
+        "y": 663
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 609,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 35,
+        "x": 683,
+        "y": 704
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 634,
+        "y": 1098
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 122,
+        "x": 786,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Virtual 5.1 VAIO"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 786,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 779,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 840,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 902,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 108,
+        "w": 177,
+        "x": 786,
+        "y": 420
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 786,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 864,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 941,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 786,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 903,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 786,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 846,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 906,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 965,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 810,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 60,
+        "x": 881,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 870,
+        "y": 1044
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 20,
+        "w": 116,
+        "x": 1046,
+        "y": 264
+      },
+      "role": "Text",
+      "title": "Virtual 5.1 AUX"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 177,
+        "x": 1046,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 1038,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 1100,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 87,
+        "w": 69,
+        "x": 1161,
+        "y": 326
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 108,
+        "w": 177,
+        "x": 1046,
+        "y": 420
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 1046,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 1123,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 69,
+        "x": 1201,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 1046,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 31,
+        "w": 109,
+        "x": 1163,
+        "y": 573
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1046,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1105,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1165,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 52,
+        "x": 1225,
+        "y": 609
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 57,
+        "x": 1070,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 390,
+        "w": 60,
+        "x": 1140,
+        "y": 650
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 63,
+        "x": 1130,
+        "y": 1044
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 320,
+        "x": 1313,
+        "y": 258
+      },
+      "role": "Text",
+      "title": "OUTPUT DEVICES & TOSLINK AC-3 ENCODER"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 153,
+        "x": 1991,
+        "y": 257
+      },
+      "role": "Button",
+      "title": "+ B1/B2 Outputs"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 51,
+        "x": 1939,
+        "y": 257
+      },
+      "role": "Button",
+      "title": "Scan"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 19,
+        "x": 1323,
+        "y": 294
+      },
+      "role": "Text",
+      "title": "A1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 505,
+        "x": 1353,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 144,
+        "x": 1858,
+        "y": 291
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 44,
+        "x": 2002,
+        "y": 295
+      },
+      "role": "Text",
+      "title": "0.6ms"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 19,
+        "x": 1323,
+        "y": 327
+      },
+      "role": "Text",
+      "title": "A2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 505,
+        "x": 1353,
+        "y": 323
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 144,
+        "x": 1858,
+        "y": 323
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 2002,
+        "y": 328
+      },
+      "role": "Text",
+      "title": "Idle"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 19,
+        "x": 1323,
+        "y": 359
+      },
+      "role": "Text",
+      "title": "A3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 505,
+        "x": 1353,
+        "y": 355
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 144,
+        "x": 1858,
+        "y": 355
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 2002,
+        "y": 361
+      },
+      "role": "Text",
+      "title": "Idle"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 229,
+        "x": 1313,
+        "y": 428
+      },
+      "role": "Text",
+      "title": "INTEGRATED RECORDER / PLAYER"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 83,
+        "x": 2060,
+        "y": 426
+      },
+      "role": "Button",
+      "title": "WAV 2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 87,
+        "x": 1973,
+        "y": 423
+      },
+      "role": "ComboBox"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 18,
+        "w": 315,
+        "x": 1451,
+        "y": 465
+      },
+      "role": "Text",
+      "title": "Click Load to open WAV/MP3/FLAC/OGG"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 116,
+        "x": 2027,
+        "y": 466
+      },
+      "role": "Text",
+      "title": "00:00 / 00:00"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 52,
+        "x": 1451,
+        "y": 495
+      },
+      "role": "Button",
+      "title": "Load"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 33,
+        "x": 1504,
+        "y": 495
+      },
+      "role": "Button",
+      "title": "<<"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 47,
+        "x": 1537,
+        "y": 492
+      },
+      "role": "Button",
+      "title": "PLAY"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 57,
+        "x": 1585,
+        "y": 495
+      },
+      "role": "Button",
+      "title": "STOP"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 33,
+        "x": 1642,
+        "y": 495
+      },
+      "role": "Button",
+      "title": ">>"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 38,
+        "x": 1676,
+        "y": 492
+      },
+      "role": "Button",
+      "title": "REC"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 57,
+        "x": 1714,
+        "y": 492
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 150,
+        "x": 1313,
+        "y": 539
+      },
+      "role": "Slider"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 28,
+        "x": 1463,
+        "y": 543
+      },
+      "role": "Text",
+      "title": "Out:"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1491,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1533,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1575,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1617,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 42,
+        "x": 1659,
+        "y": 537
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 150,
+        "x": 1994,
+        "y": 540
+      },
+      "role": "Slider"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 27,
+        "w": 60,
+        "x": 1934,
+        "y": 540
+      },
+      "role": "Spinner",
+      "value": "0dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 473,
+        "x": 1313,
+        "y": 613
+      },
+      "role": "Text",
+      "title": "MASTER SECTION  |  5.1 OUTPUT BUSES (A1-A3 PHYSICAL / B1-B2 VIRTUAL)"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 100,
+        "x": 2043,
+        "y": 610
+      },
+      "role": "Button",
+      "title": "6-Band EQ"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 24,
+        "x": 1320,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "A1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 47,
+        "x": 1418,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "DD 5.1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 73,
+        "x": 1320,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Physical Out 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1320,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1320,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1396,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1320,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1332,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1362,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 24,
+        "x": 1487,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "A2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 1609,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 73,
+        "x": 1487,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Physical Out 2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1487,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1487,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1563,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1487,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1498,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1528,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 24,
+        "x": 1653,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "A3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 1775,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 73,
+        "x": 1653,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Physical Out 3"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1653,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1653,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1729,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1653,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1665,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1695,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 23,
+        "x": 1820,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "B1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 1942,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 66,
+        "x": 1820,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Virtual Out 1"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1820,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1820,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1896,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1820,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1831,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 1861,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 21,
+        "w": 23,
+        "x": 1986,
+        "y": 655
+      },
+      "role": "Text",
+      "title": "B2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 15,
+        "w": 23,
+        "x": 2108,
+        "y": 659
+      },
+      "role": "Text",
+      "title": "2.0"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 14,
+        "w": 66,
+        "x": 1986,
+        "y": 684
+      },
+      "role": "Text",
+      "title": "Virtual Out 2"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 145,
+        "x": 1986,
+        "y": 706
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 1986,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 28,
+        "w": 69,
+        "x": 2062,
+        "y": 739
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 30,
+        "w": 145,
+        "x": 1986,
+        "y": 772
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 296,
+        "w": 57,
+        "x": 1998,
+        "y": 812
+      },
+      "role": "Custom"
+    },
+    {
+      "depth": 1,
+      "frame": {
+        "h": 17,
+        "w": 62,
+        "x": 2028,
+        "y": 1113
+      },
+      "role": "Text",
+      "title": "+0.0 dB"
+    }
+  ],
+  "truncated": false,
+  "windows": 1
+}
