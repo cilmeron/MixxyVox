@@ -1,0 +1,94 @@
+name: Build & Test MixxyVox
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run Rust unit tests
+        run: cargo test --release
+
+      - name: Build release binaries
+        run: cargo build --release
+
+      - name: Ensure Windows Driver Kit (10.0.19041) is available
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Windows Kits\10\Include\10.0.19041.0\km\ntddk.h")) {
+            winget install --id Microsoft.WindowsWDK.10.0.19041 --accept-package-agreements --accept-source-agreements --silent
+          }
+
+      - name: Build MixxyVox Virtual Audio Driver (unsigned CI artifact)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path driver\build | Out-Null
+          $MsvcBase = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*" -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "bin\Hostx64\x64\cl.exe") } |
+            Select-Object -First 1
+          if (-not $MsvcBase) {
+            $MsvcBase = Get-ChildItem "C:\Program Files (x86)\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*" |
+              Where-Object { Test-Path (Join-Path $_.FullName "bin\Hostx64\x64\cl.exe") } |
+              Select-Object -First 1
+          }
+          $VcBin = Join-Path $MsvcBase.FullName "bin\Hostx64\x64"
+          $KitVer = "10.0.19041.0"
+          $KitInc = "C:\Program Files (x86)\Windows Kits\10\Include\$KitVer"
+          $KitLib = "C:\Program Files (x86)\Windows Kits\10\Lib\$KitVer"
+          $KitBinX86 = "C:\Program Files (x86)\Windows Kits\10\bin\$KitVer\x86"
+
+          & (Join-Path $VcBin "cl.exe") /nologo /c /kernel /Zp8 /W3 /WX- /O2 /Oi /Oy- `
+            /D _AMD64_ /D AMD64 /D _WIN64 /D WINNT=1 /D NTDDI_VERSION=0x0A000008 /D WINVER=0x0A00 /D _WIN32_WINNT=0x0A00 `
+            /GF /Gm- /EHs-c- /GR- /GS- /Gy /Zc:wchar_t- /Zc:forScope /Zc:inline `
+            "/I$KitInc\km\crt" "/I$KitInc\km" "/I$KitInc\shared" "/I$KitInc\um" "/I$($MsvcBase.FullName)\include" `
+            /Fo"driver\build\mixxyvox_vad.obj" "driver\mixxyvox_vad.cpp"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          & (Join-Path $VcBin "link.exe") /nologo /DRIVER /SUBSYSTEM:NATIVE,10.00 /ENTRY:DriverEntry /NODEFAULTLIB `
+            /MACHINE:X64 /OPT:REF /OPT:ICF /INTEGRITYCHECK /RELEASE `
+            "/LIBPATH:$KitLib\km\x64" "/LIBPATH:$($MsvcBase.FullName)\lib\x64" `
+            /OUT:"driver\build\mixxyvox_vad.sys" `
+            "driver\build\mixxyvox_vad.obj" ntoskrnl.lib hal.lib wmilib.lib portcls.lib stdunk.lib ksguid.lib libcntpr.lib wdmsec.lib BufferOverflowK.lib
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          Copy-Item "driver\mixxyvox_vad.inf" "driver\build\mixxyvox_vad.inf" -Force
+          & (Join-Path $KitBinX86 "inf2cat.exe") /driver:"driver\build" /os:10_X64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Stage release bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path bundle\driver | Out-Null
+          Copy-Item target\release\mixxyvox-banana.exe bundle\ -Force
+          Copy-Item target\release\mixxyvox-audio-cleanup.exe bundle\ -Force
+          Copy-Item driver\build\mixxyvox_vad.sys bundle\driver\ -Force
+          Copy-Item driver\build\mixxyvox_vad.inf bundle\driver\ -Force
+          Copy-Item driver\build\mixxyvox_vad.cat bundle\driver\ -Force
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mixxyvox-windows-x64
+          path: bundle/
