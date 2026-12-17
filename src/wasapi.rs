@@ -573,25 +573,39 @@ fn run_audio_core(
                     };
 
                     if should_retry {
-                        let dev_present = match &target {
-                            OutputTarget::RenderDevice { id, .. } => inventory
-                                .read()
-                                .render_devices
-                                .iter()
-                                .any(|d| d.id == *id),
-                            OutputTarget::VirtualMic { .. } => {
-                                #[cfg(windows)]
-                                {
-                                    mixxyvox_driver_available()
+                        let resolved_target: Option<OutputTarget> = {
+                            let inv = inventory.read();
+                            match &target {
+                                OutputTarget::RenderDevice { id, name } => {
+                                    resolve_device_by_id_or_name(&inv.render_devices, id, name)
+                                        .map(|d| OutputTarget::RenderDevice {
+                                            id: d.id.clone(),
+                                            name: d.name.clone(),
+                                        })
                                 }
-                                #[cfg(not(windows))]
-                                {
-                                    false
+                                OutputTarget::VirtualMic { .. } => {
+                                    #[cfg(windows)]
+                                    {
+                                        if mixxyvox_driver_available() {
+                                            Some(target.clone())
+                                        } else {
+                                            None
+                                        }
+                                    }
+                                    #[cfg(not(windows))]
+                                    {
+                                        None
+                                    }
+                                }
+                                OutputTarget::None => None,
+                            }
+                        };
+                        if let Some(effective_target) = resolved_target {
+                            if effective_target != target {
+                                if let Some(b) = cfg.buses.iter_mut().find(|b| b.id == bid) {
+                                    b.target = effective_target.clone();
                                 }
                             }
-                            OutputTarget::None => false,
-                        };
-                        if dev_present {
                             let prev_attempts = output_workers
                                 .get(&bid)
                                 .map(|w| w.reconnect_attempts)
@@ -599,14 +613,17 @@ fn run_audio_core(
                             if let Some(old) = output_workers.remove(&bid) {
                                 old.stop_and_join();
                             }
-                            let mut fresh =
-                                spawn_render_worker(target.clone(), mode, cfg.buffer_profile);
+                            let mut fresh = spawn_render_worker(
+                                effective_target.clone(),
+                                mode,
+                                cfg.buffer_profile,
+                            );
                             fresh.reconnect_attempts = prev_attempts;
                             fresh.last_reconnect_try = now_maint;
                             output_workers.insert(bid, fresh);
                             telemetry.write().status_message = format!(
                                 "Auto-reconnecting {} (attempt #{})...",
-                                target.display_name(),
+                                effective_target.display_name(),
                                 prev_attempts
                             );
                         }
@@ -630,13 +647,42 @@ fn run_audio_core(
                         })
                         .unwrap_or(false);
                     if dropped && needs_capture_worker(&src) {
+                        let healed_src = {
+                            let inv = inventory.read();
+                            match &src {
+                                InputSource::CaptureDevice { id, name } => {
+                                    resolve_device_by_id_or_name(&inv.capture_devices, id, name)
+                                        .map(|d| InputSource::CaptureDevice {
+                                            id: d.id.clone(),
+                                            name: d.name.clone(),
+                                        })
+                                        .unwrap_or_else(|| src.clone())
+                                }
+                                InputSource::LoopbackDevice { id, name } => {
+                                    resolve_device_by_id_or_name(&inv.render_devices, id, name)
+                                        .map(|d| InputSource::LoopbackDevice {
+                                            id: d.id.clone(),
+                                            name: d.name.clone(),
+                                        })
+                                        .unwrap_or_else(|| src.clone())
+                                }
+                                _ => src.clone(),
+                            }
+                        };
+                        if healed_src != src {
+                            if let Some(s) = cfg.hw_strips.iter_mut().find(|s| s.id == sid) {
+                                s.source = healed_src.clone();
+                            } else if let Some(s) = cfg.virt_strips.iter_mut().find(|s| s.id == sid) {
+                                s.source = healed_src.clone();
+                            }
+                        }
                         if let Some(old) = input_workers.remove(&sid) {
                             old.stop_and_join();
                         }
-                        if !(use_per_app && is_vb_virtual_loopback(&src)) {
+                        if !(use_per_app && is_vb_virtual_loopback(&healed_src)) {
                             input_workers.insert(
                                 sid,
-                                spawn_capture_worker(src, cfg.buffer_profile),
+                                spawn_capture_worker(healed_src, cfg.buffer_profile),
                             );
                         }
                     }
@@ -3441,13 +3487,61 @@ fn read_mixxyvox_slot_id_from_instance(instance_id: &str) -> Option<usize> {
 }
 
 #[cfg(windows)]
-pub fn enumerate_virtual_mics() -> Vec<VirtualMicInfo> {
-    use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
-    const PKEY_DEV_INSTANCE_ID: PROPERTYKEY = PROPERTYKEY {
-        fmtid: GUID::from_u128(0x78c34fc8_104a_4aca_9ea4_524d52996e57),
-        pid: 256,
+fn get_endpoint_parent_instance_id(endpoint_id: &str) -> Option<String> {
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::Devices::DeviceAndDriverInstallation::{
+        SetupDiCreateDeviceInfoList, SetupDiDestroyDeviceInfoList, SetupDiGetDevicePropertyW,
+        SetupDiOpenDeviceInfoW, SP_DEVINFO_DATA,
+    };
+    use windows::Win32::Devices::Properties::{DEVPROPKEY, DEVPROPTYPE};
+
+    const DEVPKEY_DEVICE_PARENT: DEVPROPKEY = DEVPROPKEY {
+        fmtid: GUID::from_u128(0x4340a6c5_93fa_4706_972c_7b648008a5a7),
+        pid: 8,
     };
 
+    let pnp_id = format!(r"SWD\MMDEVAPI\{endpoint_id}");
+    let wpnp = HSTRING::from(pnp_id.as_str());
+    unsafe {
+        let hset = SetupDiCreateDeviceInfoList(None, None).ok()?;
+        let mut dev_data = SP_DEVINFO_DATA {
+            cbSize: std::mem::size_of::<SP_DEVINFO_DATA>() as u32,
+            ..Default::default()
+        };
+        if SetupDiOpenDeviceInfoW(hset, PCWSTR(wpnp.as_ptr()), None, 0, Some(&mut dev_data)).is_err() {
+            let _ = SetupDiDestroyDeviceInfoList(hset);
+            return None;
+        }
+        let mut prop_type = DEVPROPTYPE(0);
+        let mut buf = [0u16; 512];
+        let mut req_size = 0u32;
+        let ok = SetupDiGetDevicePropertyW(
+            hset,
+            &dev_data,
+            &DEVPKEY_DEVICE_PARENT,
+            &mut prop_type,
+            Some(std::slice::from_raw_parts_mut(
+                buf.as_mut_ptr() as *mut u8,
+                buf.len() * 2,
+            )),
+            Some(&mut req_size),
+            0,
+        )
+        .is_ok();
+        let _ = SetupDiDestroyDeviceInfoList(hset);
+        if ok {
+            let nul = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            let s = String::from_utf16_lossy(&buf[..nul]);
+            if !s.is_empty() {
+                return Some(s);
+            }
+        }
+        None
+    }
+}
+
+#[cfg(windows)]
+pub fn enumerate_virtual_mics() -> Vec<VirtualMicInfo> {
     let mut out = Vec::new();
     unsafe {
         let Ok(enumerator) =
@@ -3455,6 +3549,17 @@ pub fn enumerate_virtual_mics() -> Vec<VirtualMicInfo> {
         else {
             return out;
         };
+        let default_cap_id = enumerator
+            .GetDefaultAudioEndpoint(eCapture, eConsole)
+            .ok()
+            .and_then(|d| {
+                d.GetId().ok().map(|p| {
+                    let s = p.to_string().unwrap_or_default();
+                    CoTaskMemFree(Some(p.0 as *const _));
+                    s
+                })
+            })
+            .unwrap_or_default();
         let Ok(col) = enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE) else {
             return out;
         };
@@ -3465,33 +3570,65 @@ pub fn enumerate_virtual_mics() -> Vec<VirtualMicInfo> {
             let endpoint_id = pw.to_string().unwrap_or_default();
             CoTaskMemFree(Some(pw.0 as *const _));
 
-            let Ok(store) = dev.OpenPropertyStore(STGM_READ) else { continue };
-            let instance_id = store
-                .GetValue(&PKEY_DEV_INSTANCE_ID)
-                .ok()
-                .map(|p| p.to_string())
-                .unwrap_or_default();
-            if instance_id.is_empty() {
-                continue;
-            }
-            let Some(slot) = read_mixxyvox_slot_id_from_instance(&instance_id) else {
+            let Some(parent_id) = get_endpoint_parent_instance_id(&endpoint_id) else {
                 continue;
             };
+            let Some(slot) = read_mixxyvox_slot_id_from_instance(&parent_id) else {
+                continue;
+            };
+            let store = dev.OpenPropertyStore(STGM_READ).ok();
             let name = store
-                .GetValue(&PKEY_Device_DeviceDesc)
-                .ok()
-                .or_else(|| store.GetValue(&PKEY_Device_FriendlyName).ok())
+                .as_ref()
+                .and_then(|st| st.GetValue(&PKEY_Device_DeviceDesc).ok())
+                .or_else(|| {
+                    store
+                        .as_ref()
+                        .and_then(|st| st.GetValue(&PKEY_Device_FriendlyName).ok())
+                })
                 .map(|p| p.to_string())
                 .unwrap_or_else(|| format!("MixxyVox Virtual Mic {}", slot + 1));
+            let is_default = !default_cap_id.is_empty() && endpoint_id == default_cap_id;
             out.push(VirtualMicInfo {
                 slot,
                 endpoint_id,
+                pnp_instance_id: parent_id,
                 name,
+                is_default,
             });
         }
     }
     out.sort_by_key(|m| m.slot);
     out
+}
+
+fn strip_windows_dev_prefix(name: &str) -> &str {
+    // Windows often prefixes duplicate/re-enumerated endpoints with "2- ", "3- ", etc.
+    if let Some((prefix, rest)) = name.split_once("- ") {
+        if !prefix.is_empty() && prefix.chars().all(|c| c.is_ascii_digit()) {
+            return rest.trim();
+        }
+    }
+    name.trim()
+}
+
+fn resolve_device_by_id_or_name<'a>(
+    devices: &'a [AudioDeviceInfo],
+    id: &str,
+    name: &str,
+) -> Option<&'a AudioDeviceInfo> {
+    if let Some(d) = devices.iter().find(|d| d.id == id) {
+        return Some(d);
+    }
+    if let Some(d) = devices.iter().find(|d| d.name.eq_ignore_ascii_case(name)) {
+        return Some(d);
+    }
+    let base = strip_windows_dev_prefix(name);
+    if !base.is_empty() {
+        return devices
+            .iter()
+            .find(|d| strip_windows_dev_prefix(&d.name).eq_ignore_ascii_case(base));
+    }
+    None
 }
 
 #[cfg(windows)]
@@ -3515,7 +3652,7 @@ fn windows_render_virtual_mic_loop(
     target_fill: Arc<AtomicUsize>,
     info: Arc<RwLock<BusRuntimeInfo>>,
 ) -> Result<(), String> {
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::IO::DeviceIoControl;
 
@@ -3543,79 +3680,100 @@ fn windows_render_virtual_mic_loop(
         );
     }
 
-    const CHUNK_FRAMES: usize = 480; // 10ms @ 48kHz
-    let mut packet = vec![0u8; 8 + CHUNK_FRAMES * 4];
+    // Pre-fill 30ms (1440 frames) of silence as a jitter cushion so kernel WaveRT DPC
+    // (15.6ms timer ticks) never drains the ring buffer to 0 and injects silence gaps.
+    const PREFILL_FRAMES: usize = 1440;
+    let mut prefill = vec![0u8; 8 + PREFILL_FRAMES * 4];
+    prefill[0..4].copy_from_slice(&(slot as u32).to_le_bytes());
+    prefill[4..8].copy_from_slice(&(PREFILL_FRAMES as u32).to_le_bytes());
+    unsafe {
+        let _ = DeviceIoControl(
+            handle,
+            IOCTL_MIXXYVOX_WRITE_AUDIO,
+            Some(prefill.as_ptr() as *const _),
+            prefill.len() as u32,
+            None,
+            0,
+            Some(&mut returned),
+            None,
+        );
+    }
+
+    const MAX_CHUNK_FRAMES: usize = 1920; // up to 40ms catch-up per IOCTL
+    let mut packet = vec![0u8; 8 + MAX_CHUNK_FRAMES * 4];
     packet[0..4].copy_from_slice(&(slot as u32).to_le_bytes());
 
-    let mut next_tick = Instant::now();
-    let mut ring_buf = [[0.0f32; CHANNELS_51]; CHUNK_FRAMES];
+    unsafe {
+        windows::Win32::Media::timeBeginPeriod(1);
+    }
+
+    let mut ring_buf = [[0.0f32; CHANNELS_51]; MAX_CHUNK_FRAMES];
 
     while !stop.load(Ordering::Acquire) {
         let tf = target_fill.load(Ordering::Relaxed);
-        // Drain excess frames if ring grew way past target_fill
-        let occ = cons.occupied_len();
-        if occ > tf + CHUNK_FRAMES * 4 {
+        let mut occ = cons.occupied_len();
+        if occ > tf + MAX_CHUNK_FRAMES * 2 {
             let skip = occ - tf;
             for _ in 0..skip {
                 let _ = cons.try_pop();
             }
+            occ = cons.occupied_len();
         }
 
-        let mut popped = 0usize;
-        while popped < CHUNK_FRAMES {
-            if let Some(f) = cons.try_pop() {
-                ring_buf[popped] = f;
-                popped += 1;
-            } else {
-                break;
+        let to_pop = occ.min(MAX_CHUNK_FRAMES);
+        if to_pop > 0 {
+            let mut popped = 0usize;
+            while popped < to_pop {
+                if let Some(f) = cons.try_pop() {
+                    ring_buf[popped] = f;
+                    popped += 1;
+                } else {
+                    break;
+                }
+            }
+            if popped > 0 {
+                packet[4..8].copy_from_slice(&(popped as u32).to_le_bytes());
+                for (i, frame) in ring_buf[..popped].iter().enumerate() {
+                    // Downmix 5.1 -> Stereo 16-bit PCM for Windows Microphone input
+                    let l = (frame[CH_FL] + 0.7071 * frame[CH_FC] + 0.7071 * frame[CH_RL])
+                        .clamp(-1.0, 1.0);
+                    let r = (frame[CH_FR] + 0.7071 * frame[CH_FC] + 0.7071 * frame[CH_RR])
+                        .clamp(-1.0, 1.0);
+                    let li = (l * 32767.0) as i16;
+                    let ri = (r * 32767.0) as i16;
+                    let off = 8 + i * 4;
+                    packet[off..off + 2].copy_from_slice(&li.to_le_bytes());
+                    packet[off + 2..off + 4].copy_from_slice(&ri.to_le_bytes());
+                }
+
+                let byte_len = 8 + popped * 4;
+                let ok = unsafe {
+                    DeviceIoControl(
+                        handle,
+                        IOCTL_MIXXYVOX_WRITE_AUDIO,
+                        Some(packet.as_ptr() as *const _),
+                        byte_len as u32,
+                        None,
+                        0,
+                        Some(&mut returned),
+                        None,
+                    )
+                };
+                if ok.is_err() {
+                    unsafe {
+                        windows::Win32::Media::timeEndPeriod(1);
+                        let _ = CloseHandle(handle);
+                    }
+                    return Err(format!("Virtual Mic '{name}' disconnected"));
+                }
             }
         }
-        // Pad with silence if underflowing
-        for f in &mut ring_buf[popped..CHUNK_FRAMES] {
-            *f = [0.0; CHANNELS_51];
-        }
 
-        packet[4..8].copy_from_slice(&(CHUNK_FRAMES as u32).to_le_bytes());
-        for (i, frame) in ring_buf.iter().enumerate() {
-            // Downmix 5.1 -> Stereo 16-bit PCM for Windows Microphone input
-            let l = (frame[CH_FL] + 0.7071 * frame[CH_FC] + 0.7071 * frame[CH_RL]).clamp(-1.0, 1.0);
-            let r = (frame[CH_FR] + 0.7071 * frame[CH_FC] + 0.7071 * frame[CH_RR]).clamp(-1.0, 1.0);
-            let li = (l * 32767.0) as i16;
-            let ri = (r * 32767.0) as i16;
-            let off = 8 + i * 4;
-            packet[off..off + 2].copy_from_slice(&li.to_le_bytes());
-            packet[off + 2..off + 4].copy_from_slice(&ri.to_le_bytes());
-        }
-
-        let ok = unsafe {
-            DeviceIoControl(
-                handle,
-                IOCTL_MIXXYVOX_WRITE_AUDIO,
-                Some(packet.as_ptr() as *const _),
-                packet.len() as u32,
-                None,
-                0,
-                Some(&mut returned),
-                None,
-            )
-        };
-        if ok.is_err() {
-            unsafe {
-                let _ = CloseHandle(handle);
-            }
-            return Err(format!("Virtual Mic '{name}' disconnected"));
-        }
-
-        next_tick += Duration::from_millis(10);
-        let now = Instant::now();
-        if next_tick > now {
-            std::thread::sleep(next_tick - now);
-        } else {
-            next_tick = now;
-        }
+        std::thread::sleep(Duration::from_millis(4));
     }
 
     unsafe {
+        windows::Win32::Media::timeEndPeriod(1);
         let _ = DeviceIoControl(
             handle,
             IOCTL_MIXXYVOX_CLEAR_SLOT,
@@ -3634,6 +3792,146 @@ fn windows_render_virtual_mic_loop(
 #[cfg(all(test, windows))]
 mod host_probe_tests {
     use super::*;
+
+    #[test]
+    #[ignore]
+    fn test_virtual_mic_440hz_loopback() {
+        use std::f32::consts::TAU;
+        use std::time::Duration;
+        use windows::Win32::System::IO::DeviceIoControl;
+
+        let _com = ComGuard::init();
+        let mics = enumerate_virtual_mics();
+        println!("Found {} virtual mics: {:?}", mics.len(), mics);
+        let vm = mics
+            .iter()
+            .find(|m| m.name.contains("TestSineMic"))
+            .or_else(|| mics.first())
+            .expect("No virtual mic found");
+        println!("Testing mic: {} (slot {}, id {})", vm.name, vm.slot, vm.endpoint_id);
+
+        let handle = open_mixxyvox_vad_handle().expect("open MixxyVoxVad");
+        let clear_req = [vm.slot as u32];
+        let mut ret = 0u32;
+        unsafe {
+            let _ = DeviceIoControl(
+                handle,
+                IOCTL_MIXXYVOX_CLEAR_SLOT,
+                Some(clear_req.as_ptr() as *const _),
+                4,
+                None,
+                0,
+                Some(&mut ret),
+                None,
+            );
+        }
+
+        // Open WASAPI capture on the virtual mic
+        unsafe {
+            let enumerator: IMMDeviceEnumerator =
+                CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).unwrap();
+            let wide_id = HSTRING::from(vm.endpoint_id.as_str());
+            let device = enumerator.GetDevice(&wide_id).unwrap();
+            let client: IAudioClient = device.Activate(CLSCTX_ALL, None).unwrap();
+            let mix_ptr = client.GetMixFormat().unwrap();
+            let wf = *mix_ptr;
+            let (is_float, bps) = inspect_wave_format(mix_ptr);
+            let n_ch = wf.nChannels;
+            let s_rate = wf.nSamplesPerSec;
+            println!(
+                "WASAPI mix format: {}ch @ {}Hz, {}bit, float={}",
+                n_ch, s_rate, bps, is_float
+            );
+            client
+                .Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 400_000, 0, mix_ptr, None)
+                .unwrap();
+            CoTaskMemFree(Some(mix_ptr as *const _));
+            let capture: IAudioCaptureClient = client.GetService().unwrap();
+            client.Start().unwrap();
+
+            // Pre-fill 30ms of 440Hz sine + stream 600ms
+            let mut phase = 0.0f32;
+            let step = TAU * 440.0 / 48000.0;
+            let mut send_frames = |n: usize| {
+                let mut pkt = vec![0u8; 8 + n * 4];
+                pkt[0..4].copy_from_slice(&(vm.slot as u32).to_le_bytes());
+                pkt[4..8].copy_from_slice(&(n as u32).to_le_bytes());
+                for i in 0..n {
+                    let s = (phase.sin() * 0.5 * 32767.0) as i16;
+                    phase = (phase + step) % TAU;
+                    let off = 8 + i * 4;
+                    pkt[off..off + 2].copy_from_slice(&s.to_le_bytes());
+                    pkt[off + 2..off + 4].copy_from_slice(&s.to_le_bytes());
+                }
+                let _ = DeviceIoControl(
+                    handle,
+                    IOCTL_MIXXYVOX_WRITE_AUDIO,
+                    Some(pkt.as_ptr() as *const _),
+                    pkt.len() as u32,
+                    None,
+                    0,
+                    Some(&mut ret),
+                    None,
+                );
+            };
+
+            send_frames(1440);
+            let mut captured: Vec<f32> = Vec::new();
+            windows::Win32::Media::timeBeginPeriod(1);
+            for _ in 0..120 {
+                send_frames(240); // 5ms worth per 5ms tick
+                std::thread::sleep(Duration::from_millis(5));
+                while let Ok(nf) = capture.GetNextPacketSize() {
+                    if nf == 0 {
+                        break;
+                    }
+                    let mut ptr = std::ptr::null_mut();
+                    let mut num = 0u32;
+                    let mut flags = 0u32;
+                    if capture
+                        .GetBuffer(&mut ptr, &mut num, &mut flags, None, None)
+                        .is_ok()
+                    {
+                        if (flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)) == 0 && !ptr.is_null() {
+                            let ch = wf.nChannels as usize;
+                            let bytes = (bps as usize / 8).max(2);
+                            let raw = std::slice::from_raw_parts(ptr, num as usize * ch * bytes);
+                            for f in 0..num as usize {
+                                captured.push(decode_sample(&raw[f * ch * bytes..f * ch * bytes + bytes], is_float));
+                            }
+                        } else {
+                            captured.resize(captured.len() + num as usize, 0.0);
+                        }
+                        let _ = capture.ReleaseBuffer(num);
+                    }
+                }
+            }
+            windows::Win32::Media::timeEndPeriod(1);
+            let _ = client.Stop();
+            let _ = windows::Win32::Foundation::CloseHandle(handle);
+
+            // Skip first 150ms transient, analyze remaining
+            let skip = (wf.nSamplesPerSec as usize * 150) / 1000;
+            let tail = &captured[skip.min(captured.len())..];
+            let rms = (tail.iter().map(|x| x * x).sum::<f32>() / tail.len().max(1) as f32).sqrt();
+            let mut zc = 0usize;
+            for w in tail.windows(2) {
+                if w[0] <= 0.0 && w[1] > 0.0 {
+                    zc += 1;
+                }
+            }
+            let dur_s = tail.len() as f32 / wf.nSamplesPerSec as f32;
+            let est_hz = zc as f32 / dur_s.max(0.001);
+            println!(
+                "Captured {} samples ({:.3}s), RMS={:.4}, rising-ZC={}, est_freq={:.1} Hz (expected 440.0 Hz)",
+                captured.len(),
+                dur_s,
+                rms,
+                zc,
+                est_hz
+            );
+        }
+    }
 
     #[test]
     #[ignore]

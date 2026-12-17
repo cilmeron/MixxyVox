@@ -1,4 +1,5 @@
 #include <ntddk.h>
+#include <wdmsec.h>
 #include <initguid.h>
 #include "mixxyvox_vad.h"
 #include <ntstrsafe.h>
@@ -311,6 +312,17 @@ static PKSDATARANGE g_WavePinDataRanges[] = {
     (PKSDATARANGE)&g_WaveDataRange[0]
 };
 
+static KSDATARANGE g_WaveBridgeDataRange = {
+    sizeof(KSDATARANGE), 0, 0, 0,
+    STATICGUIDOF(KSDATAFORMAT_TYPE_AUDIO),
+    STATICGUIDOF(KSDATAFORMAT_SUBTYPE_ANALOG),
+    STATICGUIDOF(KSDATAFORMAT_SPECIFIER_NONE)
+};
+
+static PKSDATARANGE g_WaveBridgePinDataRanges[] = {
+    &g_WaveBridgeDataRange
+};
+
 static PCPIN_DESCRIPTOR g_WavePins[] = {
     // Pin 0: Capture Stream Pin (Host)
     {
@@ -333,7 +345,8 @@ static PCPIN_DESCRIPTOR g_WavePins[] = {
         NULL,
         {
             0, NULL, 0, NULL,
-            0, NULL,
+            SIZEOF_ARRAY(g_WaveBridgePinDataRanges),
+            g_WaveBridgePinDataRanges,
             KSPIN_DATAFLOW_IN,
             KSPIN_COMMUNICATION_NONE,
             &KSCATEGORY_AUDIO,
@@ -381,7 +394,8 @@ public:
           m_WritePos(0),
           m_NotificationCount(0),
           m_NotificationEvent(NULL),
-          m_LastBytesFromTick(0)
+          m_LastBytesFromTick(0),
+          m_StreamChannels(MIXXYVOX_CHANNELS)
     {
         m_LastQpc.QuadPart = 0;
         m_QpcFreq.QuadPart = 1;
@@ -437,16 +451,38 @@ public:
         LONGLONG consumedQpc = ((LONGLONG)frames * m_QpcFreq.QuadPart) / MIXXYVOX_SAMPLE_RATE;
         m_LastQpc.QuadPart += consumedQpc;
 
-        ULONG bytesToWrite = frames * MIXXYVOX_BLOCK_ALIGN;
+        ULONG streamBlockAlign = m_StreamChannels * (MIXXYVOX_BITS_PER_SAMPLE / 8);
+        ULONG bytesToWrite = frames * streamBlockAlign;
         if (bytesToWrite > m_DmaBufferSize) {
             bytesToWrite = m_DmaBufferSize;
         }
+        ULONG framesToCopy = bytesToWrite / streamBlockAlign;
+        bytesToWrite = framesToCopy * streamBlockAlign;
 
         ULONG oldPos = m_WritePos;
-        ULONG first = min(bytesToWrite, m_DmaBufferSize - m_WritePos);
-        SlotReadBytes(m_SlotIndex, m_pDmaBuffer + m_WritePos, first);
-        if (bytesToWrite > first) {
-            SlotReadBytes(m_SlotIndex, m_pDmaBuffer, bytesToWrite - first);
+        if (m_StreamChannels == 1) {
+            // Read 2ch stereo frames from ring and downmix to 1ch mono in DMA buffer
+            static const ULONG CHUNK = 256;
+            SHORT stereoTmp[CHUNK * 2];
+            ULONG rem = framesToCopy;
+            ULONG dstOff = m_WritePos;
+            while (rem > 0) {
+                ULONG n = min(rem, CHUNK);
+                SlotReadBytes(m_SlotIndex, (PUCHAR)stereoTmp, n * MIXXYVOX_BLOCK_ALIGN);
+                for (ULONG i = 0; i < n; ++i) {
+                    LONG avg = ((LONG)stereoTmp[i * 2] + (LONG)stereoTmp[i * 2 + 1]) / 2;
+                    SHORT mono = (SHORT)avg;
+                    RtlCopyMemory(m_pDmaBuffer + dstOff, &mono, sizeof(SHORT));
+                    dstOff = (dstOff + sizeof(SHORT)) % m_DmaBufferSize;
+                }
+                rem -= n;
+            }
+        } else {
+            ULONG first = min(bytesToWrite, m_DmaBufferSize - m_WritePos);
+            SlotReadBytes(m_SlotIndex, m_pDmaBuffer + m_WritePos, first);
+            if (bytesToWrite > first) {
+                SlotReadBytes(m_SlotIndex, m_pDmaBuffer, bytesToWrite - first);
+            }
         }
         m_WritePos = (m_WritePos + bytesToWrite) % m_DmaBufferSize;
 
@@ -474,6 +510,7 @@ private:
     LARGE_INTEGER m_LastQpc;
     LARGE_INTEGER m_QpcFreq;
     ULONG m_LastBytesFromTick;
+    ULONG m_StreamChannels;
     KTIMER m_Timer;
     KDPC m_Dpc;
 };
@@ -568,12 +605,8 @@ STDMETHODIMP_(VOID) CMiniportWaveRTStream::GetHWLatency(PKSRTAUDIO_HWLATENCY hwL
 
 STDMETHODIMP CMiniportWaveRTStream::GetPositionRegister(PKSRTAUDIO_HWREGISTER Register)
 {
-    Register->Register = (PVOID)&m_WritePos;
-    Register->Width = 32;
-    Register->Numerator = 0;
-    Register->Denominator = 0;
-    Register->Accuracy = MIXXYVOX_BLOCK_ALIGN * 480; // ~10ms
-    return STATUS_SUCCESS;
+    UNREFERENCED_PARAMETER(Register);
+    return STATUS_NOT_SUPPORTED;
 }
 
 STDMETHODIMP CMiniportWaveRTStream::GetClockRegister(PKSRTAUDIO_HWREGISTER Register)
@@ -594,7 +627,12 @@ STDMETHODIMP CMiniportWaveRTStream::GetPosition(PKSAUDIO_POSITION Position)
 
 STDMETHODIMP CMiniportWaveRTStream::SetFormat(PKSDATAFORMAT DataFormat)
 {
-    UNREFERENCED_PARAMETER(DataFormat);
+    if (DataFormat && DataFormat->FormatSize >= sizeof(KSDATAFORMAT_WAVEFORMATEX)) {
+        PKSDATAFORMAT_WAVEFORMATEX wf = (PKSDATAFORMAT_WAVEFORMATEX)DataFormat;
+        if (wf->WaveFormatEx.nChannels == 1 || wf->WaveFormatEx.nChannels == 2) {
+            m_StreamChannels = wf->WaveFormatEx.nChannels;
+        }
+    }
     return STATUS_SUCCESS;
 }
 
@@ -606,10 +644,14 @@ STDMETHODIMP CMiniportWaveRTStream::SetState(KSSTATE State)
         if (m_SlotIndex < MIXXYVOX_MAX_INSTANCES) {
             InterlockedExchange(&g_Slots[m_SlotIndex].Streaming, 1);
         }
+        ExSetTimerResolution(10000, TRUE); // 1ms kernel timer resolution while streaming
         LARGE_INTEGER due;
-        due.QuadPart = -100000; // 10ms
-        KeSetTimerEx(&m_Timer, due, 10, &m_Dpc);
+        due.QuadPart = -20000; // 2ms
+        KeSetTimerEx(&m_Timer, due, 2, &m_Dpc);
     } else if (State != KSSTATE_RUN) {
+        if (m_State == KSSTATE_RUN) {
+            ExSetTimerResolution(0, FALSE);
+        }
         m_State = State;
         KeCancelTimer(&m_Timer);
         if (m_SlotIndex < MIXXYVOX_MAX_INSTANCES) {
@@ -856,6 +898,47 @@ static NTSTATUS InstallSubdevicePair(PDEVICE_OBJECT DeviceObject, PIRP Irp, PRES
     return status;
 }
 
+// {8E4C7A10-3F21-4B89-9D4E-12A345B67806}
+DEFINE_GUID(GUID_MIXXYVOX_CONTROL_CLASS,
+    0x8e4c7a10, 0x3f21, 0x4b89, 0x9d, 0x4e, 0x12, 0xa3, 0x45, 0xb6, 0x78, 0x06);
+
+static VOID EnsureControlDevice(PDRIVER_OBJECT DriverObject)
+{
+    if (g_ControlDevice || !DriverObject) {
+        return;
+    }
+    UNICODE_STRING ntName, dosName, sddl;
+    RtlInitUnicodeString(&ntName, MIXXYVOX_VAD_NT_DEVICE_NAME);
+    RtlInitUnicodeString(&dosName, MIXXYVOX_VAD_DOS_DEVICE_NAME);
+    // Allow SYSTEM & Admins full access, and interactive Users Read/Write access to \\.\MixxyVoxVad
+    RtlInitUnicodeString(&sddl, L"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;WD)");
+
+    PDEVICE_OBJECT dev = NULL;
+    NTSTATUS status = IoCreateDeviceSecure(
+        DriverObject,
+        0,
+        &ntName,
+        FILE_DEVICE_MIXXYVOX,
+        FILE_DEVICE_SECURE_OPEN,
+        FALSE,
+        &sddl,
+        &GUID_MIXXYVOX_CONTROL_CLASS,
+        &dev
+    );
+    if (NT_SUCCESS(status) && dev) {
+        dev->Flags &= ~DO_DEVICE_INITIALIZING;
+        status = IoCreateSymbolicLink(&dosName, &ntName);
+        if (NT_SUCCESS(status)) {
+            if (InterlockedCompareExchangePointer((PVOID*)&g_ControlDevice, dev, NULL) != NULL) {
+                IoDeleteSymbolicLink(&dosName);
+                IoDeleteDevice(dev);
+            }
+        } else {
+            IoDeleteDevice(dev);
+        }
+    }
+}
+
 static NTSTATUS StartDevice(PDEVICE_OBJECT DeviceObject, PIRP Irp, PRESOURCELIST ResourceList)
 {
     ULONG slotIndex = (ULONG)(InterlockedIncrement(&g_NextSlotIndex) - 1);
@@ -904,6 +987,10 @@ static NTSTATUS StartDevice(PDEVICE_OBJECT DeviceObject, PIRP Irp, PRESOURCELIST
     }
     if (NT_SUCCESS(st)) {
         st = InstallSubdevicePair(DeviceObject, Irp, useResList, slotIndex, L"WaveMic", L"TopoMic", &step);
+    }
+
+    if (NT_SUCCESS(st)) {
+        EnsureControlDevice(DeviceObject->DriverObject);
     }
 
     if (emptyResList) {
@@ -962,27 +1049,6 @@ extern "C" NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING Reg
     DriverObject->MajorFunction[IRP_MJ_CLOSE] = ControlCreateClose;
     DriverObject->MajorFunction[IRP_MJ_DEVICE_CONTROL] = ControlDeviceControl;
     DriverObject->DriverUnload = DriverUnload;
-
-    UNICODE_STRING ntName, dosName;
-    RtlInitUnicodeString(&ntName, MIXXYVOX_VAD_NT_DEVICE_NAME);
-    RtlInitUnicodeString(&dosName, MIXXYVOX_VAD_DOS_DEVICE_NAME);
-
-    status = IoCreateDevice(
-        DriverObject,
-        0,
-        &ntName,
-        FILE_DEVICE_MIXXYVOX,
-        FILE_DEVICE_SECURE_OPEN,
-        FALSE,
-        &g_ControlDevice
-    );
-    if (NT_SUCCESS(status)) {
-        status = IoCreateSymbolicLink(&dosName, &ntName);
-        if (!NT_SUCCESS(status)) {
-            IoDeleteDevice(g_ControlDevice);
-            g_ControlDevice = NULL;
-        }
-    }
 
     return STATUS_SUCCESS;
 }

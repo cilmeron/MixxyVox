@@ -41,6 +41,16 @@ struct VirtualDeviceDraft {
     set_default: bool,
 }
 
+#[derive(Debug, Clone)]
+struct VirtualMicDraft {
+    slot: usize,
+    endpoint_id: String,
+    pnp_instance_id: String,
+    enabled: bool,
+    name: String,
+    set_default: bool,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RenameTarget {
     HwStrip(u64),
@@ -64,10 +74,12 @@ pub struct MixxyVoxApp {
     app_search_filter: String,
     virtual_devices_open: bool,
     virtual_drafts: Vec<VirtualDeviceDraft>,
+    virtual_mic_drafts: Vec<VirtualMicDraft>,
     virtual_drafts_loaded: bool,
     virtual_disable_recording: bool,
     new_virtual_mic_name: String,
     create_mic_popup_bus_id: Option<u64>,
+    pending_select_mic: Option<(u64, String)>,
     recorder_window_open: bool,
     eq_window_open: bool,
     eq_selected_band: usize,
@@ -121,10 +133,12 @@ impl MixxyVoxApp {
             app_search_filter: String::new(),
             virtual_devices_open: false,
             virtual_drafts: Vec::new(),
+            virtual_mic_drafts: Vec::new(),
             virtual_drafts_loaded: false,
             virtual_disable_recording: true,
             new_virtual_mic_name: "MixxyVox Mic".to_string(),
             create_mic_popup_bus_id: None,
+            pending_select_mic: None,
             recorder_window_open: false,
             eq_window_open: false,
             eq_selected_band: 0,
@@ -191,6 +205,18 @@ impl MixxyVoxApp {
                 enabled: e.enabled,
                 name: e.desc_name.clone(),
                 set_default: e.is_default,
+            })
+            .collect();
+        self.virtual_mic_drafts = inv
+            .virtual_mics
+            .iter()
+            .map(|m| VirtualMicDraft {
+                slot: m.slot,
+                endpoint_id: m.endpoint_id.clone(),
+                pnp_instance_id: m.pnp_instance_id.clone(),
+                enabled: true,
+                name: m.name.clone(),
+                set_default: m.is_default,
             })
             .collect();
         self.virtual_drafts_loaded = true;
@@ -601,16 +627,39 @@ impl eframe::App for MixxyVoxApp {
                 self.create_mic_popup_bus_id = None;
                 match launch_create_virtual_mic(&mic_name) {
                     Ok(log) => {
+                        self.pending_select_mic = Some((target_bus_id, mic_name.clone()));
                         self.engine.send(EngineCommand::RefreshDevices);
                         if log.contains("WARN:") || log.contains("ERROR:") {
                             self.show_toast(ctx, format!("Created devnode, check log: {log}"));
                         } else {
-                            let _ = target_bus_id;
                             self.show_toast(ctx, format!("Created Windows Virtual Mic '{mic_name}'"));
                         }
                     }
                     Err(e) => self.show_toast(ctx, e),
                 }
+            }
+        }
+        if let Some((bid, want_name)) = self.pending_select_mic.clone() {
+            if let Some(vm) = inventory
+                .virtual_mics
+                .iter()
+                .find(|m| m.name.eq_ignore_ascii_case(&want_name))
+                .or_else(|| inventory.virtual_mics.last())
+            {
+                if let Some(bus) = self.config.buses.iter_mut().find(|b| b.id == bid) {
+                    let tgt = OutputTarget::VirtualMic {
+                        slot: vm.slot,
+                        name: vm.name.clone(),
+                    };
+                    bus.target = tgt.clone();
+                    if bus.stream_mode.ac3_bitrate_kbps().is_some() {
+                        bus.stream_mode = OutputStreamMode::PcmStereoShared;
+                    }
+                    let m = bus.stream_mode;
+                    self.engine.send(EngineCommand::SetBusTarget(bid, tgt, m));
+                    self.mark_dirty();
+                }
+                self.pending_select_mic = None;
             }
         }
         if self.recorder_window_open {
@@ -2327,12 +2376,22 @@ impl MixxyVoxApp {
                     let mut new_tgt: Option<OutputTarget> = None;
                     let mut new_mode: Option<OutputStreamMode> = None;
 
+                    let mic_missing = matches!(
+                        &cur_tgt,
+                        OutputTarget::VirtualMic { slot, .. }
+                            if !inv.virtual_mics.iter().any(|m| m.slot == *slot)
+                    );
+                    let tgt_label = if mic_missing {
+                        format!("{} [Not Found]", cur_tgt.display_name())
+                    } else {
+                        cur_tgt.display_name()
+                    };
                     ComboBox::from_id_salt(("bus_tgt", bus_id))
                         .width(inner_w)
                         .selected_text(
-                            RichText::new(truncate_str(&cur_tgt.display_name(), 34))
+                            RichText::new(truncate_str(&tgt_label, 34))
                                 .size(10.0)
-                                .color(if dropped {
+                                .color(if dropped || mic_missing {
                                     ACCENT_ROSE
                                 } else if cur_tgt.is_connected() {
                                     TEXT_PRIMARY
@@ -3230,7 +3289,6 @@ impl MixxyVoxApp {
     fn render_virtual_devices_window(&mut self, ctx: &egui::Context, inv: &DeviceInventory) {
         let mut open = self.virtual_devices_open;
         let mut apply_now = false;
-        let mut restore_all = false;
         let mut refresh_now = false;
 
         egui::Window::new("Windows Virtual 5.1 Devices Manager")
@@ -3366,6 +3424,72 @@ impl MixxyVoxApp {
                 }
 
                 ui.separator();
+                ui.label(
+                    RichText::new("MIXXYVOX VIRTUAL RECORDING DEVICES (WINDOWS MICS)")
+                        .size(10.0)
+                        .strong()
+                        .color(ACCENT_CYAN),
+                );
+                if self.virtual_mic_drafts.is_empty() {
+                    ui.label(
+                        RichText::new("No MixxyVox virtual recording devices active.")
+                            .size(10.0)
+                            .color(TEXT_MUTED),
+                    );
+                } else {
+                    let mut new_mic_default_idx: Option<usize> = None;
+                    for (idx, vm) in self.virtual_mic_drafts.iter_mut().enumerate() {
+                        Frame::new()
+                            .fill(if vm.enabled { BG_CARD_ALT } else { BG_WELL })
+                            .stroke(Stroke::new(
+                                1.0_f32,
+                                if vm.enabled {
+                                    ACCENT_CYAN
+                                } else {
+                                    BORDER_SUBTLE
+                                },
+                            ))
+                            .corner_radius(CornerRadius::same(6))
+                            .inner_margin(Margin::symmetric(8, 5))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    ui.checkbox(&mut vm.enabled, "");
+                                    ui.add_enabled(
+                                        vm.enabled,
+                                        egui::TextEdit::singleline(&mut vm.name)
+                                            .desired_width(175.0),
+                                    );
+                                    ui.label(
+                                        RichText::new(if vm.enabled {
+                                            format!("slot {} ({})", vm.slot, vm.pnp_instance_id)
+                                        } else {
+                                            "Will Remove on Apply".to_string()
+                                        })
+                                        .size(9.0)
+                                        .color(if vm.enabled { TEXT_MUTED } else { ACCENT_AMBER }),
+                                    );
+                                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                        if ui
+                                            .add_enabled(
+                                                vm.enabled,
+                                                egui::RadioButton::new(vm.set_default, "Default"),
+                                            )
+                                            .clicked()
+                                        {
+                                            new_mic_default_idx = Some(idx);
+                                        }
+                                    });
+                                });
+                            });
+                    }
+                    if let Some(di) = new_mic_default_idx {
+                        for (i, vm) in self.virtual_mic_drafts.iter_mut().enumerate() {
+                            vm.set_default = i == di;
+                        }
+                    }
+                }
+
+                ui.separator();
                 ui.checkbox(
                     &mut self.virtual_disable_recording,
                     "Keep all extra Voicemeeter virtual recording (microphone) clutter endpoints disabled",
@@ -3383,10 +3507,6 @@ impl MixxyVoxApp {
                     if ui.add(apply_btn).clicked() {
                         apply_now = true;
                     }
-
-                    if ui.button("Restore All Original Voicemeeter Devices").clicked() {
-                        restore_all = true;
-                    }
                 });
             });
 
@@ -3398,7 +3518,11 @@ impl MixxyVoxApp {
         }
 
         if apply_now {
-            match launch_virtual_device_plan(&self.virtual_drafts, self.virtual_disable_recording) {
+            match launch_virtual_device_plan(
+                &self.virtual_drafts,
+                &self.virtual_mic_drafts,
+                self.virtual_disable_recording,
+            ) {
                 Ok(_) => {
                     self.engine.send(EngineCommand::RefreshDevices);
                     self.virtual_drafts_loaded = false;
@@ -3406,16 +3530,6 @@ impl MixxyVoxApp {
                         ctx,
                         "Applied Windows Virtual Device changes!",
                     );
-                }
-                Err(e) => self.show_toast(ctx, e),
-            }
-        }
-        if restore_all {
-            match launch_virtual_device_restore() {
-                Ok(_) => {
-                    self.engine.send(EngineCommand::RefreshDevices);
-                    self.virtual_drafts_loaded = false;
-                    self.show_toast(ctx, "Restored all Voicemeeter virtual devices!");
                 }
                 Err(e) => self.show_toast(ctx, e),
             }
@@ -4239,6 +4353,7 @@ fn cleanup_log_path() -> PathBuf {
 
 fn launch_virtual_device_plan(
     drafts: &[VirtualDeviceDraft],
+    mic_drafts: &[VirtualMicDraft],
     disable_virtual_recording: bool,
 ) -> Result<String, String> {
     #[derive(serde::Serialize)]
@@ -4249,8 +4364,17 @@ fn launch_virtual_device_plan(
         set_default: bool,
     }
     #[derive(serde::Serialize)]
+    struct MicPlanItem<'a> {
+        endpoint_id: &'a str,
+        pnp_instance_id: &'a str,
+        enabled: bool,
+        name: &'a str,
+        set_default: bool,
+    }
+    #[derive(serde::Serialize)]
     struct Plan<'a> {
         devices: Vec<PlanItem<'a>>,
+        virtual_mics: Vec<MicPlanItem<'a>>,
         disable_virtual_recording: bool,
     }
 
@@ -4273,6 +4397,16 @@ fn launch_virtual_device_plan(
                 set_default: d.set_default,
             })
             .collect(),
+        virtual_mics: mic_drafts
+            .iter()
+            .map(|m| MicPlanItem {
+                endpoint_id: &m.endpoint_id,
+                pnp_instance_id: &m.pnp_instance_id,
+                enabled: m.enabled,
+                name: &m.name,
+                set_default: m.set_default,
+            })
+            .collect(),
         disable_virtual_recording,
     };
     let json = serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?;
@@ -4284,15 +4418,6 @@ fn launch_virtual_device_plan(
         plan_path.display(),
         log_path.display()
     );
-    shell_execute_runas_wait(&helper, &args)?;
-    let log = std::fs::read_to_string(&log_path).unwrap_or_default();
-    Ok(log)
-}
-
-fn launch_virtual_device_restore() -> Result<String, String> {
-    let helper = find_cleanup_helper_exe()?;
-    let log_path = cleanup_log_path();
-    let args = format!("--restore --log \"{}\"", log_path.display());
     shell_execute_runas_wait(&helper, &args)?;
     let log = std::fs::read_to_string(&log_path).unwrap_or_default();
     Ok(log)
@@ -4339,6 +4464,19 @@ fn launch_create_virtual_mic(name: &str) -> Result<String, String> {
         "--create-mic \"{}\" \"{}\" --log \"{}\"",
         drv_dir.display(),
         safe_name,
+        log_path.display()
+    );
+    shell_execute_runas_wait(&helper, &args)?;
+    let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+    Ok(log)
+}
+
+fn launch_remove_virtual_mic(pnp_instance_id: &str) -> Result<String, String> {
+    let helper = find_cleanup_helper_exe()?;
+    let log_path = cleanup_log_path();
+    let args = format!(
+        "--remove-mic \"{}\" --log \"{}\"",
+        pnp_instance_id.replace('"', ""),
         log_path.display()
     );
     shell_execute_runas_wait(&helper, &args)?;

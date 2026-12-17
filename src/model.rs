@@ -1226,7 +1226,9 @@ pub enum EngineCommand {
 pub struct VirtualMicInfo {
     pub slot: usize,
     pub endpoint_id: String,
+    pub pnp_instance_id: String,
     pub name: String,
+    pub is_default: bool,
 }
 
 #[derive(Debug, Clone, Default)]

@@ -50,7 +50,7 @@ $LibPaths = @(
     /MACHINE:X64 /OPT:REF /OPT:ICF /INTEGRITYCHECK /RELEASE `
     /PDB:"$Pdb" /OUT:"$Sys" `
     @LibPaths `
-    "$Obj" ntoskrnl.lib hal.lib wmilib.lib portcls.lib stdunk.lib ksguid.lib libcntpr.lib
+    "$Obj" ntoskrnl.lib hal.lib wmilib.lib portcls.lib stdunk.lib ksguid.lib libcntpr.lib wdmsec.lib BufferOverflowK.lib
 if ($LASTEXITCODE -ne 0) { throw "link.exe failed with exit code $LASTEXITCODE" }
 
 Copy-Item (Join-Path $DriverDir "mixxyvox_vad.inf") (Join-Path $BuildDir "mixxyvox_vad.inf") -Force

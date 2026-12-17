@@ -23,6 +23,10 @@ fn main() {
         .windows(3)
         .find(|w| w[0] == "--create-mic")
         .map(|w| (w[1].clone(), w[2].clone()));
+    let remove_mic = args
+        .windows(2)
+        .find(|w| w[0] == "--remove-mic")
+        .map(|w| w[1].clone());
     let rename_mic = args
         .windows(3)
         .find(|w| w[0] == "--rename-mic")
@@ -37,6 +41,8 @@ fn main() {
         win_cleanup::run_install_driver(drv_dir, &mut log)
     } else if let Some((ref drv_dir, ref mic_name)) = create_mic {
         win_cleanup::run_create_mic(drv_dir, mic_name, &mut log)
+    } else if let Some(ref pnp_id) = remove_mic {
+        win_cleanup::run_remove_mic(pnp_id, &mut log)
     } else if let Some((ref slot_str, ref new_name)) = rename_mic {
         win_cleanup::run_rename_mic(slot_str, new_name, &mut log)
     } else if let Some(ref pp) = plan_path {
@@ -108,12 +114,24 @@ mod win_cleanup {
     struct VirtualDevicePlan {
         devices: Vec<VirtualDevicePlanItem>,
         #[serde(default)]
+        virtual_mics: Vec<VirtualMicPlanItem>,
+        #[serde(default)]
         disable_virtual_recording: bool,
     }
 
     #[derive(Debug, Deserialize)]
     struct VirtualDevicePlanItem {
         id: String,
+        enabled: bool,
+        name: String,
+        #[serde(default)]
+        set_default: bool,
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct VirtualMicPlanItem {
+        endpoint_id: String,
+        pnp_instance_id: String,
         enabled: bool,
         name: String,
         #[serde(default)]
@@ -325,11 +343,52 @@ mod win_cleanup {
                             .map(|p| p.to_string())
                             .unwrap_or_default();
                         let low = name.to_lowercase();
-                        if low.contains("voicemeeter") || low.contains("vb-audio") || low.contains("mixxyvox") {
+                        if low.contains("voicemeeter") || low.contains("vb-audio") {
                             let wid = HSTRING::from(id.as_str());
                             let _ = policy.set_endpoint_visibility(PCWSTR(wid.as_ptr()), 0);
                         }
                     }
+                }
+            }
+        }
+
+        for vm in &plan.virtual_mics {
+            if !vm.enabled {
+                let _ = run_remove_mic(&vm.pnp_instance_id, log);
+            } else {
+                let wid = HSTRING::from(vm.endpoint_id.as_str());
+                let _ = policy.set_endpoint_visibility(PCWSTR(wid.as_ptr()), 1);
+                let trimmed = vm.name.trim();
+                if !trimmed.is_empty() {
+                    let pv_desc = propvariant_from_lpwstr(trimmed);
+                    let hr_d = policy.set_property_value(
+                        PCWSTR(wid.as_ptr()),
+                        0,
+                        &PKEY_Device_DeviceDesc,
+                        &pv_desc,
+                    );
+                    let pv_fn = propvariant_from_lpwstr(trimmed);
+                    let hr_f = policy.set_property_value(
+                        PCWSTR(wid.as_ptr()),
+                        0,
+                        &PKEY_Device_FriendlyName,
+                        &pv_fn,
+                    );
+                    let _ = writeln!(
+                        log,
+                        "MIC RENAME {} -> '{}' desc={:#010X} fn={:#010X}",
+                        vm.endpoint_id, trimmed, hr_d.0, hr_f.0
+                    );
+                }
+                if vm.set_default {
+                    let h0 = policy.set_default_endpoint(PCWSTR(wid.as_ptr()), eConsole.0 as u32);
+                    let h1 = policy.set_default_endpoint(PCWSTR(wid.as_ptr()), eMultimedia.0 as u32);
+                    let h2 = policy.set_default_endpoint(PCWSTR(wid.as_ptr()), eCommunications.0 as u32);
+                    let _ = writeln!(
+                        log,
+                        "MIC DEFAULT {} -> {:#010X}/{:#010X}/{:#010X}",
+                        vm.endpoint_id, h0.0, h1.0, h2.0
+                    );
                 }
             }
         }
@@ -664,7 +723,7 @@ mod win_cleanup {
         use windows::Win32::Devices::DeviceAndDriverInstallation::{
             SetupDiCallClassInstaller, SetupDiCreateDeviceInfoList, SetupDiCreateDeviceInfoW,
             SetupDiDestroyDeviceInfoList, SetupDiSetDeviceRegistryPropertyW, DICD_GENERATE_ID,
-            DIF_REGISTERDEVICE, SPDRP_HARDWAREID, SP_DEVINFO_DATA,
+            DIF_REGISTERDEVICE, SPDRP_FRIENDLYNAME, SPDRP_HARDWAREID, SP_DEVINFO_DATA,
         };
 
         let dir = Path::new(driver_dir);
@@ -735,6 +794,22 @@ mod win_cleanup {
                 let _ = SetupDiDestroyDeviceInfoList(dev_info);
                 return Err(format!("SetupDiSetDeviceRegistryPropertyW failed: {e}"));
             }
+            if !mic_name.trim().is_empty() {
+                let fn_wide: Vec<u16> = mic_name
+                    .trim()
+                    .encode_utf16()
+                    .chain(std::iter::once(0))
+                    .collect();
+                let _ = SetupDiSetDeviceRegistryPropertyW(
+                    dev_info,
+                    &mut dev_data,
+                    SPDRP_FRIENDLYNAME,
+                    Some(std::slice::from_raw_parts(
+                        fn_wide.as_ptr() as *const u8,
+                        fn_wide.len() * 2,
+                    )),
+                );
+            }
             if let Err(e) = SetupDiCallClassInstaller(DIF_REGISTERDEVICE, dev_info, Some(&mut dev_data)) {
                 let _ = SetupDiDestroyDeviceInfoList(dev_info);
                 return Err(format!("SetupDiCallClassInstaller failed: {e}"));
@@ -773,20 +848,140 @@ mod win_cleanup {
                         CoCreateInstance::<_, IPolicyConfig>(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL)
                     {
                         let wide_id = HSTRING::from(id.as_str());
-                        let pv = propvariant_from_lpwstr(trimmed);
+                        let pv_desc = propvariant_from_lpwstr(trimmed);
                         let hr = policy.set_property_value(
                             PCWSTR(wide_id.as_ptr()),
                             0,
                             &PKEY_Device_DeviceDesc,
-                            &pv,
+                            &pv_desc,
                         );
-                        let _ = writeln!(log, "RENAMED {id} -> '{trimmed}' hr={:#010X}", hr.0);
+                        let pv_fn = propvariant_from_lpwstr(trimmed);
+                        let hr_fn = policy.set_property_value(
+                            PCWSTR(wide_id.as_ptr()),
+                            0,
+                            &PKEY_Device_FriendlyName,
+                            &pv_fn,
+                        );
+                        let _ = writeln!(
+                            log,
+                            "RENAMED {id} -> '{trimmed}' desc={:#010X} friendly={:#010X}",
+                            hr.0, hr_fn.0
+                        );
                     }
                     CoUninitialize();
                 }
             }
         } else {
             let _ = writeln!(log, "WARN: New capture endpoint not visible within 3s");
+        }
+        Ok(())
+    }
+
+    pub fn run_remove_mic(pnp_instance_id: &str, log: &mut String) -> Result<(), String> {
+        use std::process::Command;
+        use windows::Win32::Devices::DeviceAndDriverInstallation::{
+            SetupDiCreateDeviceInfoList, SetupDiDestroyDeviceInfoList, SetupDiGetDevicePropertyW,
+            SetupDiOpenDeviceInfoW, SP_DEVINFO_DATA,
+        };
+        use windows::Win32::Devices::Properties::{DEVPROPKEY, DEVPROPTYPE};
+
+        const DEVPKEY_DEVICE_PARENT: DEVPROPKEY = DEVPROPKEY {
+            fmtid: GUID::from_u128(0x4340a6c5_93fa_4706_972c_7b648008a5a7),
+            pid: 8,
+        };
+
+        let trimmed = pnp_instance_id.trim();
+        if !trimmed.to_uppercase().starts_with("ROOT\\") {
+            return Err(format!("Refusing to remove non-root device '{trimmed}'"));
+        }
+
+        // Hide any active capture endpoint belonging to this PnP parent immediately
+        // (so it disappears in Windows Settings / Teams even if pnputil returns 3010).
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            if let (Ok(enumerator), Ok(policy)) = (
+                CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL),
+                CoCreateInstance::<_, IPolicyConfig>(&CLSID_POLICY_CONFIG_CLIENT, None, CLSCTX_ALL),
+            ) {
+                if let Ok(col) = enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE) {
+                    let cnt = col.GetCount().unwrap_or(0);
+                    for i in 0..cnt {
+                        let Ok(dev) = col.Item(i) else { continue };
+                        let Ok(pw) = dev.GetId() else { continue };
+                        let eid = pw.to_string().unwrap_or_default();
+                        CoTaskMemFree(Some(pw.0 as *const _));
+
+                        let pnp_ep = format!(r"SWD\MMDEVAPI\{eid}");
+                        let wpnp = HSTRING::from(pnp_ep.as_str());
+                        if let Ok(hset) = SetupDiCreateDeviceInfoList(None, None) {
+                            let mut dev_data = SP_DEVINFO_DATA {
+                                cbSize: std::mem::size_of::<SP_DEVINFO_DATA>() as u32,
+                                ..Default::default()
+                            };
+                            if SetupDiOpenDeviceInfoW(
+                                hset,
+                                PCWSTR(wpnp.as_ptr()),
+                                None,
+                                0,
+                                Some(&mut dev_data),
+                            )
+                            .is_ok()
+                            {
+                                let mut pt = DEVPROPTYPE(0);
+                                let mut buf = [0u16; 512];
+                                let mut req = 0u32;
+                                if SetupDiGetDevicePropertyW(
+                                    hset,
+                                    &dev_data,
+                                    &DEVPKEY_DEVICE_PARENT,
+                                    &mut pt,
+                                    Some(std::slice::from_raw_parts_mut(
+                                        buf.as_mut_ptr() as *mut u8,
+                                        buf.len() * 2,
+                                    )),
+                                    Some(&mut req),
+                                    0,
+                                )
+                                .is_ok()
+                                {
+                                    let nul = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+                                    let parent = String::from_utf16_lossy(&buf[..nul]);
+                                    if parent.eq_ignore_ascii_case(trimmed) {
+                                        let wid = HSTRING::from(eid.as_str());
+                                        let hr = policy.set_endpoint_visibility(
+                                            PCWSTR(wid.as_ptr()),
+                                            0,
+                                        );
+                                        let _ = writeln!(log, "HIDE {eid} hr={:#010X}", hr.0);
+                                        let _ = Command::new("pnputil")
+                                            .args(["/remove-device", &pnp_ep])
+                                            .output();
+                                    }
+                                }
+                            }
+                            let _ = SetupDiDestroyDeviceInfoList(hset);
+                        }
+                    }
+                }
+            }
+            CoUninitialize();
+        }
+
+        let out = Command::new("pnputil")
+            .args(["/remove-device", trimmed])
+            .output()
+            .map_err(|e| format!("pnputil failed: {e}"))?;
+        let code = out.status.code().unwrap_or(-1);
+        let _ = writeln!(
+            log,
+            "REMOVE {trimmed} exit={code}\n{}",
+            String::from_utf8_lossy(&out.stdout)
+        );
+        if code != 0 && code != 3010 {
+            return Err(format!(
+                "pnputil /remove-device failed (exit {code}): {}",
+                String::from_utf8_lossy(&out.stderr)
+            ));
         }
         Ok(())
     }
