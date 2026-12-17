@@ -1,4 +1,4 @@
-//! VoxMix Banana 5.1 — Modern Dark Pro Studio Audio Console UI (v2):
+//! MixxyVox Banana 5.1 — Modern Dark Pro Studio Audio Console UI (v2):
 //! - Dynamic Hardware Inputs, Virtual 5.1 Inputs & Output Buses (1 to dozens) with scrollable left-edge tab rails
 //! - Red "Device Dropped" alert + configurable HDMI/TOSLINK Auto-Reconnect
 //! - Dedicated sub-windows launched on demand:
@@ -48,7 +48,7 @@ enum RenameTarget {
     Bus(u64),
 }
 
-pub struct VoxMixApp {
+pub struct MixxyVoxApp {
     config: MixerConfig,
     engine: AudioEngineHandle,
     tray: SystemTrayHandle,
@@ -66,6 +66,8 @@ pub struct VoxMixApp {
     virtual_drafts: Vec<VirtualDeviceDraft>,
     virtual_drafts_loaded: bool,
     virtual_disable_recording: bool,
+    new_virtual_mic_name: String,
+    create_mic_popup_bus_id: Option<u64>,
     recorder_window_open: bool,
     eq_window_open: bool,
     eq_selected_band: usize,
@@ -91,7 +93,7 @@ pub struct VoxMixApp {
     last_device_refresh: f64,
 }
 
-impl VoxMixApp {
+impl MixxyVoxApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         apply_studio_theme(&cc.egui_ctx);
 
@@ -121,6 +123,8 @@ impl VoxMixApp {
             virtual_drafts: Vec::new(),
             virtual_drafts_loaded: false,
             virtual_disable_recording: true,
+            new_virtual_mic_name: "MixxyVox Mic".to_string(),
+            create_mic_popup_bus_id: None,
             recorder_window_open: false,
             eq_window_open: false,
             eq_selected_band: 0,
@@ -146,8 +150,8 @@ impl VoxMixApp {
         self.needs_save = true;
     }
 
-    fn show_toast(&mut self, ctx: &egui::Context, msg: impl Into<String>) {
-        self.toast = Some((msg.into(), ctx.input(|i| i.time) + 4.5));
+    fn show_toast(&mut self, _ctx: &egui::Context, msg: impl Into<String>) {
+        self.toast = Some((msg.into(), f64::INFINITY));
     }
 
     fn ensure_valid_selections(&mut self) {
@@ -200,7 +204,7 @@ impl VoxMixApp {
             .max_by_key(|d| {
                 let mut score = if d.native_channels >= 6 { 100 } else { 10 };
                 let l = d.name.to_lowercase();
-                if l.contains("voxmix") {
+                if l.contains("mixxyvox") {
                     score += 50;
                 } else if l.contains("voicemeeter input") || l.contains("vaio") {
                     score += 30;
@@ -314,7 +318,7 @@ impl VoxMixApp {
     }
 }
 
-impl eframe::App for VoxMixApp {
+impl eframe::App for MixxyVoxApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.tray.refresh_main_hwnd();
 
@@ -367,15 +371,15 @@ impl eframe::App for VoxMixApp {
 
         // Keep system tray hover tooltip synced with live Dolby Digital / Dropped status
         let tip = if telemetry.any_device_dropped {
-            "VoxMix Banana 5.1 — DEVICE DROPPED! (Click to open)"
+            "MixxyVox Banana 5.1 — DEVICE DROPPED! (Click to open)"
         } else if telemetry
             .bus_info
             .values()
             .any(|b| b.negotiated_mode.contains("AC-3") && !b.device_dropped)
         {
-            "VoxMix Banana 5.1 — Dolby Digital 5.1 Live"
+            "MixxyVox Banana 5.1 — Dolby Digital 5.1 Live"
         } else {
-            "VoxMix Banana 5.1 — Running"
+            "MixxyVox Banana 5.1 — Running"
         };
         if tip != self.last_tray_tooltip {
             self.tray.set_tooltip(tip);
@@ -389,7 +393,7 @@ impl eframe::App for VoxMixApp {
         // ========================================================================================
         // TOP STUDIO HEADER BAR
         // ========================================================================================
-        egui::TopBottomPanel::top("voxmix_top_bar")
+        egui::TopBottomPanel::top("mixxyvox_top_bar")
             .frame(
                 Frame::new()
                     .fill(BG_CARD)
@@ -410,7 +414,7 @@ impl eframe::App for VoxMixApp {
         // ========================================================================================
         // BOTTOM ENGINE TELEMETRY BAR
         // ========================================================================================
-        egui::TopBottomPanel::bottom("voxmix_status_bar")
+        egui::TopBottomPanel::bottom("mixxyvox_status_bar")
             .frame(
                 Frame::new()
                     .fill(BG_WELL)
@@ -451,11 +455,26 @@ impl eframe::App for VoxMixApp {
                         );
                     }
 
-                    if let Some((msg, until)) = &self.toast {
-                        if now < *until {
-                            ui.separator();
-                            ui.label(RichText::new(msg).size(10.5).strong().color(ACCENT_CYAN));
+                    let mut clear_toast = false;
+                    if let Some((msg, _until)) = &self.toast {
+                        ui.separator();
+                        let toast_btn = egui::Button::new(
+                            RichText::new(format!("{msg}  [×]"))
+                                .size(10.5)
+                                .strong()
+                                .color(ACCENT_CYAN),
+                        )
+                        .frame(false);
+                        if ui
+                            .add(toast_btn)
+                            .on_hover_text("Click to dismiss")
+                            .clicked()
+                        {
+                            clear_toast = true;
                         }
+                    }
+                    if clear_toast {
+                        self.toast = None;
                     }
 
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -531,6 +550,69 @@ impl eframe::App for VoxMixApp {
         if self.virtual_devices_open {
             self.render_virtual_devices_window(ctx, &inventory);
         }
+        if let Some(target_bus_id) = self.create_mic_popup_bus_id {
+            let mut open = true;
+            let mut create_now = false;
+            egui::Window::new("Create Windows Virtual Input")
+                .open(&mut open)
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+                .show(ctx, |ui| {
+                    ui.label("Name for the new Windows Recording (Microphone) device:");
+                    let resp = ui.add(
+                        egui::TextEdit::singleline(&mut self.new_virtual_mic_name)
+                            .desired_width(260.0)
+                            .hint_text("e.g. Teams Mic"),
+                    );
+                    if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        create_now = true;
+                    }
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new("Create (Admin UAC)")
+                                        .strong()
+                                        .color(BG_OBSIDIAN),
+                                )
+                                .fill(ACCENT_EMERALD),
+                            )
+                            .clicked()
+                        {
+                            create_now = true;
+                        }
+                        if ui.button("Cancel").clicked() {
+                            self.create_mic_popup_bus_id = None;
+                        }
+                    });
+                });
+            if !open {
+                self.create_mic_popup_bus_id = None;
+            }
+            if create_now {
+                let mic_name = self.new_virtual_mic_name.trim().to_string();
+                let mic_name = if mic_name.is_empty() {
+                    format!("MixxyVox Mic {}", inventory.virtual_mics.len() + 1)
+                } else {
+                    mic_name
+                };
+                self.create_mic_popup_bus_id = None;
+                match launch_create_virtual_mic(&mic_name) {
+                    Ok(log) => {
+                        self.engine.send(EngineCommand::RefreshDevices);
+                        if log.contains("WARN:") || log.contains("ERROR:") {
+                            self.show_toast(ctx, format!("Created devnode, check log: {log}"));
+                        } else {
+                            let _ = target_bus_id;
+                            self.show_toast(ctx, format!("Created Windows Virtual Mic '{mic_name}'"));
+                        }
+                    }
+                    Err(e) => self.show_toast(ctx, e),
+                }
+            }
+        }
         if self.recorder_window_open {
             self.render_recorder_window(ctx, &telemetry, now);
         }
@@ -563,7 +645,7 @@ impl eframe::App for VoxMixApp {
     }
 }
 
-impl VoxMixApp {
+impl MixxyVoxApp {
     fn render_top_bar(
         &mut self,
         ui: &mut Ui,
@@ -579,7 +661,7 @@ impl VoxMixApp {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new("VOXMIX")
+                        RichText::new("MIXXYVOX")
                             .size(14.5)
                             .strong()
                             .color(TEXT_PRIMARY),
@@ -753,7 +835,7 @@ impl VoxMixApp {
                     if ui
                         .checkbox(&mut start_win, "Start with Windows (Boot Auto-Start)")
                         .on_hover_text(
-                            "Adds VoxMix Banana to your Windows Startup (HKCU\\...\\Run). Starts directly in the tray when 'Keep in System Tray' is also enabled.",
+                            "Adds MixxyVox Banana to your Windows Startup (HKCU\\...\\Run). Starts directly in the tray when 'Keep in System Tray' is also enabled.",
                         )
                         .changed()
                     {
@@ -780,7 +862,7 @@ impl VoxMixApp {
                     if ui
                         .checkbox(&mut keep_tray, "Keep in System Tray on Close (Task Icon)")
                         .on_hover_text(
-                            "Closing the window hides VoxMix to the taskbar notification area so 5.1 -> AC-3 audio keeps running in the background. Right-click the tray icon to quit.",
+                            "Closing the window hides MixxyVox to the taskbar notification area so 5.1 -> AC-3 audio keeps running in the background. Right-click the tray icon to quit.",
                         )
                         .changed()
                     {
@@ -792,9 +874,9 @@ impl VoxMixApp {
                         self.show_toast(
                             ctx,
                             if keep_tray {
-                                "Close button now minimizes VoxMix to System Tray (audio stays active)"
+                                "Close button now minimizes MixxyVox to System Tray (audio stays active)"
                             } else {
-                                "Close button will now exit VoxMix normally"
+                                "Close button will now exit MixxyVox normally"
                             },
                         );
                     }
@@ -844,8 +926,8 @@ impl VoxMixApp {
                     if ui.button("Save Preset (.json)...").clicked() {
                         ui.close_menu();
                         if let Some(path) = rfd::FileDialog::new()
-                            .add_filter("VoxMix Preset", &["json"])
-                            .set_file_name("voxmix-51-preset.json")
+                            .add_filter("MixxyVox Preset", &["json"])
+                            .set_file_name("mixxyvox-51-preset.json")
                             .save_file()
                         {
                             if let Ok(json) = serde_json::to_string_pretty(&self.config) {
@@ -857,7 +939,7 @@ impl VoxMixApp {
                     if ui.button("Load Preset (.json)...").clicked() {
                         ui.close_menu();
                         if let Some(path) = rfd::FileDialog::new()
-                            .add_filter("VoxMix Preset", &["json"])
+                            .add_filter("MixxyVox Preset", &["json"])
                             .pick_file()
                         {
                             if let Ok(text) = std::fs::read_to_string(&path) {
@@ -915,7 +997,7 @@ impl VoxMixApp {
                     ui.separator();
                     if ui
                         .button(RichText::new("Quit Completely").strong().color(ACCENT_ROSE))
-                        .on_hover_text("Shut down audio engine, remove tray icon, and exit VoxMix")
+                        .on_hover_text("Shut down audio engine, remove tray icon, and exit MixxyVox")
                         .clicked()
                     {
                         self.tray
@@ -2319,6 +2401,56 @@ impl VoxMixApp {
                                     }
                                 }
                             }
+
+                            ui.separator();
+                            ui.label(
+                                RichText::new("MIXXYVOX VIRTUAL INPUTS (WINDOWS MICS)")
+                                    .size(9.0)
+                                    .strong()
+                                    .color(ACCENT_EMERALD),
+                            );
+                            if inv.mixxyvox_driver_installed {
+                                for vm in &inv.virtual_mics {
+                                    let sel = matches!(
+                                        &cur_tgt,
+                                        OutputTarget::VirtualMic { slot: s, .. } if *s == vm.slot
+                                    );
+                                    if ui
+                                        .selectable_label(sel, format!("{} [Virtual Mic]", vm.name))
+                                        .clicked()
+                                    {
+                                        new_tgt = Some(OutputTarget::VirtualMic {
+                                            slot: vm.slot,
+                                            name: vm.name.clone(),
+                                        });
+                                        if cur_mode.ac3_bitrate_kbps().is_some() {
+                                            new_mode = Some(OutputStreamMode::PcmStereoShared);
+                                        }
+                                    }
+                                }
+                                ui.add_space(4.0);
+                                if ui.button("+ Create New Virtual Input...").clicked() {
+                                    self.new_virtual_mic_name =
+                                        format!("MixxyVox Mic {}", inv.virtual_mics.len() + 1);
+                                    self.create_mic_popup_bus_id = Some(bus_id);
+                                }
+                            } else if ui
+                                .button("+ Install MixxyVox Virtual Mic Driver (Admin UAC)")
+                                .clicked()
+                            {
+                                match launch_install_mixxyvox_driver() {
+                                    Ok(log) => {
+                                        self.engine.send(EngineCommand::RefreshDevices);
+                                        let msg = if log.contains("REBOOT REQUIRED") {
+                                            "Driver installed & Test Signing enabled — reboot Windows once to activate Virtual Mics."
+                                        } else {
+                                            "MixxyVox Virtual Mic Driver installed!"
+                                        };
+                                        self.show_toast(ctx, msg);
+                                    }
+                                    Err(e) => self.show_toast(ctx, e),
+                                }
+                            }
                         });
 
                     ComboBox::from_id_salt(("bus_stream_mode", bus_id))
@@ -3128,14 +3260,14 @@ impl VoxMixApp {
                         if ui.button(label).clicked() {
                             let mut enabled_so_far = 0usize;
                             let default_names = [
-                                "VoxMix 5.1",
-                                "VoxMix Chat 5.1",
-                                "VoxMix Music 5.1",
-                                "VoxMix Game 5.1",
-                                "VoxMix Aux 5.1",
-                                "VoxMix Media 5.1",
-                                "VoxMix Stream 5.1",
-                                "VoxMix Extra 5.1",
+                                "MixxyVox 5.1",
+                                "MixxyVox Chat 5.1",
+                                "MixxyVox Music 5.1",
+                                "MixxyVox Game 5.1",
+                                "MixxyVox Aux 5.1",
+                                "MixxyVox Media 5.1",
+                                "MixxyVox Stream 5.1",
+                                "MixxyVox Extra 5.1",
                             ];
                             for d in &mut self.virtual_drafts {
                                 if d.supports_51 && enabled_so_far < target_n {
@@ -3267,12 +3399,12 @@ impl VoxMixApp {
 
         if apply_now {
             match launch_virtual_device_plan(&self.virtual_drafts, self.virtual_disable_recording) {
-                Ok(()) => {
+                Ok(_) => {
                     self.engine.send(EngineCommand::RefreshDevices);
                     self.virtual_drafts_loaded = false;
                     self.show_toast(
                         ctx,
-                        "Launched Windows Virtual Device update (approve UAC, then click Refresh)",
+                        "Applied Windows Virtual Device changes!",
                     );
                 }
                 Err(e) => self.show_toast(ctx, e),
@@ -3280,10 +3412,10 @@ impl VoxMixApp {
         }
         if restore_all {
             match launch_virtual_device_restore() {
-                Ok(()) => {
+                Ok(_) => {
                     self.engine.send(EngineCommand::RefreshDevices);
                     self.virtual_drafts_loaded = false;
-                    self.show_toast(ctx, "Launched Voicemeeter restore helper (approve UAC)");
+                    self.show_toast(ctx, "Restored all Voicemeeter virtual devices!");
                 }
                 Err(e) => self.show_toast(ctx, e),
             }
@@ -3680,7 +3812,7 @@ impl VoxMixApp {
             .default_size([580.0, 380.0])
             .show(ctx, |ui| {
                 ui.label(
-                    RichText::new("How VoxMix Banana 5.1 Works Over Optical TOSLINK / HDMI")
+                    RichText::new("How MixxyVox Banana 5.1 Works Over Optical TOSLINK / HDMI")
                         .size(13.0)
                         .strong()
                         .color(ACCENT_CYAN),
@@ -3692,7 +3824,7 @@ impl VoxMixApp {
                 ui.add_space(6.0);
                 for (num, text) in [
                     ("1.", "Use 'Virtual Devs' in the top bar to enable 1 or more clean Windows 5.1 virtual devices (auto-configured to 6ch @ 48 kHz 5.1 Surround)."),
-                    ("2.", "All Windows apps stream discrete 5.1 PCM to your default virtual device -> captured bit-cleanly into VoxMix."),
+                    ("2.", "All Windows apps stream discrete 5.1 PCM to your default virtual device -> captured bit-cleanly into MixxyVox."),
                     ("3.", "Use 'Apps' to adjust individual app volume/pan or route any app to a different Output Bus independently of its parent Virtual Input."),
                     ("4.", "Bus A1 encodes 5.1 audio in real time at 640 kbps Dolby Digital AC-3 over WASAPI Exclusive Mode (with Auto 5.1: UpMixes 2.0 stereo, passes true 5.1 untouched)."),
                     ("5.", "Keep 'Auto-Reconnect: ON' so turning your beamer/AVR off and back on automatically re-establishes AC-3 5.1 once HDMI finishes renegotiating."),
@@ -4071,21 +4203,44 @@ fn render_empty_panel_card(
 // ================================================================================================
 
 fn find_cleanup_helper_exe() -> Result<PathBuf, String> {
+    let exe_name = "mixxyvox-audio-cleanup.exe";
     if let Ok(cur) = std::env::current_exe() {
         if let Some(dir) = cur.parent() {
-            let sibling = dir.join("voxmix-audio-cleanup.exe");
+            let sibling = dir.join(exe_name);
             if sibling.exists() {
                 return Ok(sibling);
             }
+            // Fallback when running via `cargo run` (debug) while release binary exists
+            if let Some(target_dir) = dir.parent() {
+                for sub in ["release", "debug"] {
+                    let cand = target_dir.join(sub).join(exe_name);
+                    if cand.exists() {
+                        return Ok(cand);
+                    }
+                }
+            }
         }
     }
-    Err("Could not locate voxmix-audio-cleanup.exe next to voxmix-banana.exe".to_string())
+    let dist_cand = PathBuf::from("dist").join(exe_name);
+    if dist_cand.exists() {
+        return Ok(dist_cand);
+    }
+    Err(format!(
+        "Could not locate {exe_name} next to mixxyvox-banana.exe (run `cargo build --release`)"
+    ))
+}
+
+fn cleanup_log_path() -> PathBuf {
+    default_config_path()
+        .parent()
+        .map(|p| p.join("audio_cleanup_log.txt"))
+        .unwrap_or_else(|| PathBuf::from("audio_cleanup_log.txt"))
 }
 
 fn launch_virtual_device_plan(
     drafts: &[VirtualDeviceDraft],
     disable_virtual_recording: bool,
-) -> Result<(), String> {
+) -> Result<String, String> {
     #[derive(serde::Serialize)]
     struct PlanItem<'a> {
         id: &'a str,
@@ -4123,45 +4278,125 @@ fn launch_virtual_device_plan(
     let json = serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?;
     std::fs::write(&plan_path, json).map_err(|e| format!("Failed writing plan: {e}"))?;
 
-    let args = format!("--apply-plan \"{}\"", plan_path.display());
-    shell_execute_runas(&helper, &args)
+    let log_path = cleanup_log_path();
+    let args = format!(
+        "--apply-plan \"{}\" --log \"{}\"",
+        plan_path.display(),
+        log_path.display()
+    );
+    shell_execute_runas_wait(&helper, &args)?;
+    let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+    Ok(log)
 }
 
-fn launch_virtual_device_restore() -> Result<(), String> {
+fn launch_virtual_device_restore() -> Result<String, String> {
     let helper = find_cleanup_helper_exe()?;
-    shell_execute_runas(&helper, "--restore")
+    let log_path = cleanup_log_path();
+    let args = format!("--restore --log \"{}\"", log_path.display());
+    shell_execute_runas_wait(&helper, &args)?;
+    let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+    Ok(log)
+}
+
+fn find_driver_build_dir() -> Result<PathBuf, String> {
+    let mut candidates = Vec::new();
+    if let Ok(cur) = std::env::current_exe() {
+        if let Some(dir) = cur.parent() {
+            candidates.push(dir.join("driver"));
+            candidates.push(dir.join("driver").join("build"));
+        }
+    }
+    candidates.push(PathBuf::from("driver").join("build"));
+    candidates.push(PathBuf::from("driver"));
+    for c in candidates {
+        if c.join("mixxyvox_vad.inf").exists() {
+            return Ok(c);
+        }
+    }
+    Err("Could not locate driver/build/mixxyvox_vad.inf".to_string())
+}
+
+fn launch_install_mixxyvox_driver() -> Result<String, String> {
+    let helper = find_cleanup_helper_exe()?;
+    let drv_dir = find_driver_build_dir()?;
+    let log_path = cleanup_log_path();
+    let args = format!(
+        "--install-driver \"{}\" --log \"{}\"",
+        drv_dir.display(),
+        log_path.display()
+    );
+    shell_execute_runas_wait(&helper, &args)?;
+    let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+    Ok(log)
+}
+
+fn launch_create_virtual_mic(name: &str) -> Result<String, String> {
+    let helper = find_cleanup_helper_exe()?;
+    let drv_dir = find_driver_build_dir()?;
+    let log_path = cleanup_log_path();
+    let safe_name = name.replace('"', "");
+    let args = format!(
+        "--create-mic \"{}\" \"{}\" --log \"{}\"",
+        drv_dir.display(),
+        safe_name,
+        log_path.display()
+    );
+    shell_execute_runas_wait(&helper, &args)?;
+    let log = std::fs::read_to_string(&log_path).unwrap_or_default();
+    Ok(log)
 }
 
 #[cfg(windows)]
-fn shell_execute_runas(exe: &PathBuf, args: &str) -> Result<(), String> {
+fn shell_execute_runas_wait(exe: &PathBuf, args: &str) -> Result<(), String> {
     use windows::core::{HSTRING, PCWSTR};
-    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::Foundation::{CloseHandle, GetLastError, WAIT_OBJECT_0};
+    use windows::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject, INFINITE};
+    use windows::Win32::UI::Shell::{
+        ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+    };
 
     let verb = HSTRING::from("runas");
     let file = HSTRING::from(exe.to_string_lossy().as_ref());
     let params = HSTRING::from(args);
-    let res = unsafe {
-        ShellExecuteW(
-            None,
-            PCWSTR(verb.as_ptr()),
-            PCWSTR(file.as_ptr()),
-            PCWSTR(params.as_ptr()),
-            PCWSTR::null(),
-            windows::Win32::UI::WindowsAndMessaging::SHOW_WINDOW_CMD(0),
-        )
+    let mut sei = SHELLEXECUTEINFOW {
+        cbSize: std::mem::size_of::<SHELLEXECUTEINFOW>() as u32,
+        fMask: SEE_MASK_NOCLOSEPROCESS,
+        hwnd: Default::default(),
+        lpVerb: PCWSTR(verb.as_ptr()),
+        lpFile: PCWSTR(file.as_ptr()),
+        lpParameters: PCWSTR(params.as_ptr()),
+        lpDirectory: PCWSTR::null(),
+        nShow: 0, // SW_HIDE
+        ..Default::default()
     };
-    if (res.0 as isize) <= 32 {
-        Err(format!(
-            "UAC elevation cancelled or failed (ShellExecute code {})",
-            res.0 as isize
-        ))
-    } else {
-        Ok(())
+
+    let ok = unsafe { ShellExecuteExW(&mut sei) };
+    if ok.is_err() {
+        let err = unsafe { GetLastError().0 };
+        return Err(format!(
+            "UAC elevation cancelled or failed (Win32 error {err})"
+        ));
     }
+
+    if !sei.hProcess.is_invalid() {
+        unsafe {
+            let wait = WaitForSingleObject(sei.hProcess, INFINITE);
+            let mut exit_code = 0u32;
+            let _ = GetExitCodeProcess(sei.hProcess, &mut exit_code);
+            let _ = CloseHandle(sei.hProcess);
+            if wait != WAIT_OBJECT_0 || exit_code != 0 {
+                return Err(format!(
+                    "Helper exited with code {exit_code} (see {})",
+                    cleanup_log_path().display()
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(not(windows))]
-fn shell_execute_runas(_exe: &PathBuf, _args: &str) -> Result<(), String> {
+fn shell_execute_runas_wait(_exe: &PathBuf, _args: &str) -> Result<(), String> {
     Err("Windows-only helper".to_string())
 }
 
@@ -4172,10 +4407,10 @@ fn shell_execute_runas(_exe: &PathBuf, _args: &str) -> Result<(), String> {
 fn default_config_path() -> PathBuf {
     if let Ok(appdata) = std::env::var("APPDATA") {
         PathBuf::from(appdata)
-            .join("VoxMixBanana")
+            .join("MixxyVoxBanana")
             .join("config.json")
     } else {
-        PathBuf::from("voxmix-config.json")
+        PathBuf::from("mixxyvox-config.json")
     }
 }
 

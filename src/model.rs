@@ -209,6 +209,7 @@ impl OutputStreamMode {
 pub enum OutputTarget {
     None,
     RenderDevice { id: String, name: String },
+    VirtualMic { slot: usize, name: String },
 }
 
 impl Default for OutputTarget {
@@ -222,6 +223,7 @@ impl OutputTarget {
         match self {
             Self::None => "Not Assigned".to_string(),
             Self::RenderDevice { name, .. } => name.clone(),
+            Self::VirtualMic { name, .. } => format!("{name} [Virtual Mic]"),
         }
     }
 
@@ -740,7 +742,7 @@ pub struct RecorderConfig {
 impl Default for RecorderConfig {
     fn default() -> Self {
         let default_dir = std::env::var("USERPROFILE")
-            .map(|p| format!("{p}\\Documents\\VoxMix Recordings"))
+            .map(|p| format!("{p}\\Documents\\MixxyVox Recordings"))
             .unwrap_or_else(|_| "recordings".to_string());
         Self {
             routes: Vec::new(),
@@ -794,10 +796,10 @@ pub struct MixerConfig {
     /// Automatically detect dropped/renegotiated HDMI/TOSLINK/USB audio devices and reconnect!
     #[serde(default = "default_true")]
     pub auto_restart_audio: bool,
-    /// Launch VoxMix Banana automatically when Windows signs in (`HKCU\...\Run`).
+    /// Launch MixxyVox Banana automatically when Windows signs in (`HKCU\...\Run`).
     #[serde(default)]
     pub start_with_windows: bool,
-    /// Keep VoxMix running in the Windows notification area (system tray) when closing the window.
+    /// Keep MixxyVox running in the Windows notification area (system tray) when closing the window.
     #[serde(default)]
     pub keep_in_tray_on_close: bool,
     /// Ring buffer / jitter cushion size (Low Latency, Balanced, or Safe / Anti-Crackle).
@@ -1221,11 +1223,20 @@ pub enum EngineCommand {
 }
 
 #[derive(Debug, Clone, Default)]
+pub struct VirtualMicInfo {
+    pub slot: usize,
+    pub endpoint_id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Default)]
 pub struct DeviceInventory {
     pub capture_devices: Vec<AudioDeviceInfo>,
     pub render_devices: Vec<AudioDeviceInfo>,
     pub virtual_endpoints: Vec<VirtualEndpointInfo>,
     pub running_apps: Vec<RunningAppInfo>,
+    pub mixxyvox_driver_installed: bool,
+    pub virtual_mics: Vec<VirtualMicInfo>,
 }
 
 pub fn db_to_linear(db: f32) -> f32 {

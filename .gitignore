@@ -1,3 +1,5 @@
 /target/
 /dist/
+/driver/build/
+/driver/install_log.txt
 *.pdb

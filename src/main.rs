@@ -10,7 +10,7 @@ mod ui;
 mod wasapi;
 
 use eframe::egui;
-use ui::app::VoxMixApp;
+use ui::app::MixxyVoxApp;
 
 fn main() -> eframe::Result<()> {
     let start_in_tray = std::env::args().any(|a| a == "--tray" || a == "--minimized");
@@ -29,9 +29,9 @@ fn main() -> eframe::Result<()> {
     };
 
     eframe::run_native(
-        "VoxMix Banana 5.1",
+        "MixxyVox Banana 5.1",
         options,
-        Box::new(|cc| Ok(Box::new(VoxMixApp::new(cc)))),
+        Box::new(|cc| Ok(Box::new(MixxyVoxApp::new(cc)))),
     )
 }
 

@@ -1742,6 +1742,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "mixxyvox-banana"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "crossbeam-channel",
+ "eframe",
+ "egui",
+ "hound",
+ "parking_lot",
+ "rfd",
+ "ringbuf",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "symphonia",
+ "vuio-codec-ac3",
+ "vuio-codec-core",
+ "windows",
+ "windows-core 0.58.0",
+]
+
+[[package]]
 name = "moxcms"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3214,28 +3236,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "voxmix-banana"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "crossbeam-channel",
- "eframe",
- "egui",
- "hound",
- "parking_lot",
- "rfd",
- "ringbuf",
- "rustfft",
- "serde",
- "serde_json",
- "symphonia",
- "vuio-codec-ac3",
- "vuio-codec-core",
- "windows",
- "windows-core 0.58.0",
-]
 
 [[package]]
 name = "vuio-codec-ac3"

@@ -28,7 +28,7 @@ impl DiskRecorder {
             .map_err(|e| format!("Cannot create recordings folder '{output_dir}': {e}"))?;
         let stamp = Local::now().format("%Y%m%d_%H%M%S");
         let suffix = if multichannel_51 { "51ch" } else { "stereo" };
-        let path = format!("{output_dir}\\VoxMix_{stamp}_{suffix}.wav");
+        let path = format!("{output_dir}\\MixxyVox_{stamp}_{suffix}.wav");
 
         let spec = hound::WavSpec {
             channels: if multichannel_51 { 6 } else { 2 },
@@ -41,7 +41,7 @@ impl DiskRecorder {
 
         let (tx, rx) = bounded::<Vec<Frame51>>(256);
         let handle = thread::Builder::new()
-            .name("voxmix-wav-writer".into())
+            .name("mixxyvox-wav-writer".into())
             .spawn(move || {
                 while let Ok(block) = rx.recv() {
                     if multichannel_51 {

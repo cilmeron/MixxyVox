@@ -1,4 +1,4 @@
-//! Native Windows Audio Engine for VoxMix Banana 5.1:
+//! Native Windows Audio Engine for MixxyVox Banana 5.1:
 //! - Capture: Hardware WASAPI, 5.1 Software Submix Loopback, Per-App 5.1 Process Loopback
 //! - Adaptive PI-Controlled Drift Resampling (`AdaptiveRingReader`) across every clock boundary
 //!   (eliminates periodic buffer underruns, sample skips, and crackling!)
@@ -18,7 +18,8 @@ use crate::dsp::{
 use crate::model::{
     ActiveAppSession, AppAudioRule, AudioBufferProfile, AudioDeviceInfo, AudioTelemetry,
     BusRuntimeInfo, DeviceInventory, EngineCommand, InputSource, MixerConfig, OutputStreamMode,
-    OutputTarget, RunningAppInfo, StripRuntimeInfo, VirtualEndpointInfo, BLOCK_FRAMES, CHANNELS_51,
+    OutputTarget, RunningAppInfo, StripRuntimeInfo, VirtualEndpointInfo, VirtualMicInfo,
+    BLOCK_FRAMES, CHANNELS_51,
     CH_FC, CH_FL, CH_FR, CH_RL, CH_RR, SAMPLE_RATE,
 };
 use crate::recorder::CassetteDeck;
@@ -118,7 +119,7 @@ struct WaveFormatExtensibleIec61937 {
     dw_average_bit_rate: u32,
 }
 
-/// Accurately distinguishes true virtual audio loopback bridges (Voicemeeter, VB-Audio, VoxMix,
+/// Accurately distinguishes true virtual audio loopback bridges (Voicemeeter, VB-Audio, MixxyVox,
 /// Virtual Audio Cable, etc.) from real physical headsets whose marketing names happen to contain
 /// "Virtual Surround Sound" (e.g. HyperX / Razer / Logitech / Corsair / SteelSeries headsets!).
 pub fn is_virtual_audio_bridge(friendly_name: &str, interface_name: &str) -> bool {
@@ -127,7 +128,7 @@ pub fn is_virtual_audio_bridge(friendly_name: &str, interface_name: &str) -> boo
     let combined = format!("{f} {i}");
 
     // Always recognize genuine virtual loopback drivers regardless of custom device name
-    if combined.contains("voxmix")
+    if combined.contains("mixxyvox")
         || combined.contains("voicemeeter")
         || combined.contains("vb-audio")
         || combined.contains("vb-cable")
@@ -179,7 +180,7 @@ impl AudioEngineHandle {
         let inv_clone = Arc::clone(&inventory);
 
         let join = thread::Builder::new()
-            .name("voxmix-audio-core".into())
+            .name("mixxyvox-audio-core".into())
             .spawn(move || {
                 run_audio_core(initial_config, cmd_rx, tel_clone, inv_clone);
             })
@@ -353,7 +354,7 @@ fn run_audio_core(
         let sess_c = Arc::clone(&shared_sessions);
         let mode_c = Arc::clone(&per_app_capture_mode);
         thread::Builder::new()
-            .name("voxmix-session-hotplug".into())
+            .name("mixxyvox-session-hotplug".into())
             .spawn(move || {
                 run_session_and_hotplug_watcher(
                     stop_c, hotplug_c, req_c, ack_c, inv_c, rules_c, sess_c, mode_c,
@@ -578,6 +579,16 @@ fn run_audio_core(
                                 .render_devices
                                 .iter()
                                 .any(|d| d.id == *id),
+                            OutputTarget::VirtualMic { .. } => {
+                                #[cfg(windows)]
+                                {
+                                    mixxyvox_driver_available()
+                                }
+                                #[cfg(not(windows))]
+                                {
+                                    false
+                                }
+                            }
                             OutputTarget::None => false,
                         };
                         if dev_present {
@@ -1149,7 +1160,7 @@ fn spawn_capture_worker(source: InputSource, profile: AudioBufferProfile) -> Inp
     let ch_c = Arc::clone(&channels_seen);
 
     let join = thread::Builder::new()
-        .name("voxmix-wasapi-in".into())
+        .name("mixxyvox-wasapi-in".into())
         .spawn(move || {
             #[cfg(windows)]
             {
@@ -1200,7 +1211,7 @@ fn spawn_app_pid_worker(
     };
 
     let join = thread::Builder::new()
-        .name(format!("voxmix-app-{pid}"))
+        .name(format!("mixxyvox-app-{pid}"))
         .spawn(move || {
             #[cfg(windows)]
             {
@@ -1245,12 +1256,15 @@ fn spawn_render_worker(
     let tf_c = Arc::clone(&target_fill_atomic);
 
     let join = thread::Builder::new()
-        .name("voxmix-audio-out".into())
+        .name("mixxyvox-audio-out".into())
         .spawn(move || {
             #[cfg(windows)]
             {
-                if let OutputTarget::RenderDevice { id, name } = target_c {
-                    let res = match mode {
+                let res = match target_c {
+                    OutputTarget::VirtualMic { slot, name } => {
+                        windows_render_virtual_mic_loop(slot, &name, cons, stop_c, tf_c, info_c.clone())
+                    }
+                    OutputTarget::RenderDevice { id, name } => match mode {
                         OutputStreamMode::ToslinkAc3_640k => windows_render_ac3_toslink_loop(
                             &id,
                             640,
@@ -1293,14 +1307,15 @@ fn spawn_render_worker(
                             tf_c,
                             info_c.clone(),
                         ),
-                    };
-                    if let Err(e) = res {
-                        let mut info = info_c.write();
-                        info.negotiated_mode = "DROPPED".to_string();
-                        info.device_dropped = true;
-                        info.reconnecting = false;
-                        info.error = Some(e);
-                    }
+                    },
+                    OutputTarget::None => Ok(()),
+                };
+                if let Err(e) = res {
+                    let mut info = info_c.write();
+                    info.negotiated_mode = "DROPPED".to_string();
+                    info.device_dropped = true;
+                    info.reconnecting = false;
+                    info.error = Some(e);
                 }
             }
             #[cfg(not(windows))]
@@ -1629,11 +1644,15 @@ pub fn enumerate_system_inventory() -> DeviceInventory {
         let render_devices = enumerate_endpoints(eRender);
         let virtual_endpoints = enumerate_virtual_render_endpoints();
         let running_apps = enumerate_running_apps();
+        let mixxyvox_driver_installed = mixxyvox_driver_available();
+        let virtual_mics = enumerate_virtual_mics();
         DeviceInventory {
             capture_devices,
             render_devices,
             virtual_endpoints,
             running_apps,
+            mixxyvox_driver_installed,
+            virtual_mics,
         }
     }
     #[cfg(not(windows))]
@@ -1744,7 +1763,7 @@ fn enumerate_virtual_render_endpoints() -> Vec<VirtualEndpointInfo> {
             let combined = format!("{friendly} {desc} {iface}").to_lowercase();
             let is_vb = combined.contains("voicemeeter")
                 || combined.contains("vb-audio")
-                || combined.contains("voxmix")
+                || combined.contains("mixxyvox")
                 || combined.contains("virtual audio cable");
             if !is_vb {
                 continue;
@@ -3329,7 +3348,7 @@ mod unit_tests {
 
         // Genuine virtual loopback bridges MUST still be recognized!
         assert!(is_virtual_audio_bridge(
-            "VoxMix 5.1 (VB-Audio Voicemeeter VAIO)",
+            "MixxyVox 5.1 (VB-Audio Voicemeeter VAIO)",
             "VB-Audio Voicemeeter VAIO"
         ));
         assert!(is_virtual_audio_bridge(
@@ -3341,6 +3360,275 @@ mod unit_tests {
             "VB-Audio Voicemeeter VAIO"
         ));
     }
+}
+
+#[cfg(windows)]
+const IOCTL_MIXXYVOX_WRITE_AUDIO: u32 = 0x8000_A004;
+#[cfg(windows)]
+const IOCTL_MIXXYVOX_CLEAR_SLOT: u32 = 0x8000_A008;
+
+#[cfg(windows)]
+fn open_mixxyvox_vad_handle() -> Result<windows::Win32::Foundation::HANDLE, String> {
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::Storage::FileSystem::{
+        CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_READ, FILE_GENERIC_WRITE,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+
+    let path = HSTRING::from("\\\\.\\MixxyVoxVad");
+    let handle = unsafe {
+        CreateFileW(
+            PCWSTR(path.as_ptr()),
+            FILE_GENERIC_READ.0 | FILE_GENERIC_WRITE.0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            None,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            None,
+        )
+    }
+    .map_err(|e| format!("MixxyVox Virtual Audio Driver not installed ({e})"))?;
+
+    if handle.is_invalid() {
+        Err("MixxyVox Virtual Audio Driver handle invalid".to_string())
+    } else {
+        Ok(handle)
+    }
+}
+
+#[cfg(windows)]
+fn read_mixxyvox_slot_id_from_instance(instance_id: &str) -> Option<usize> {
+    use windows::core::{HSTRING, PCWSTR};
+    use windows::Win32::System::Registry::{
+        RegCloseKey, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_LOCAL_MACHINE, KEY_READ, REG_DWORD,
+    };
+
+    let subkey = format!(r"SYSTEM\CurrentControlSet\Enum\{instance_id}\Device Parameters");
+    let wsub = HSTRING::from(subkey.as_str());
+    let wval = HSTRING::from("MixxyVoxSlotId");
+    let mut hkey = HKEY::default();
+    unsafe {
+        if RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            PCWSTR(wsub.as_ptr()),
+            0,
+            KEY_READ,
+            &mut hkey,
+        )
+        .is_err()
+        {
+            return None;
+        }
+        let mut typ = REG_DWORD;
+        let mut data = 0u32;
+        let mut len = std::mem::size_of::<u32>() as u32;
+        let ok = RegQueryValueExW(
+            hkey,
+            PCWSTR(wval.as_ptr()),
+            None,
+            Some(&mut typ),
+            Some(&mut data as *mut u32 as *mut u8),
+            Some(&mut len),
+        )
+        .is_ok();
+        let _ = RegCloseKey(hkey);
+        if ok && len == 4 {
+            Some(data as usize)
+        } else {
+            None
+        }
+    }
+}
+
+#[cfg(windows)]
+pub fn enumerate_virtual_mics() -> Vec<VirtualMicInfo> {
+    use windows::Win32::UI::Shell::PropertiesSystem::PROPERTYKEY;
+    const PKEY_DEV_INSTANCE_ID: PROPERTYKEY = PROPERTYKEY {
+        fmtid: GUID::from_u128(0x78c34fc8_104a_4aca_9ea4_524d52996e57),
+        pid: 256,
+    };
+
+    let mut out = Vec::new();
+    unsafe {
+        let Ok(enumerator) =
+            CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)
+        else {
+            return out;
+        };
+        let Ok(col) = enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE) else {
+            return out;
+        };
+        let count = col.GetCount().unwrap_or(0);
+        for i in 0..count {
+            let Ok(dev) = col.Item(i) else { continue };
+            let Ok(pw) = dev.GetId() else { continue };
+            let endpoint_id = pw.to_string().unwrap_or_default();
+            CoTaskMemFree(Some(pw.0 as *const _));
+
+            let Ok(store) = dev.OpenPropertyStore(STGM_READ) else { continue };
+            let instance_id = store
+                .GetValue(&PKEY_DEV_INSTANCE_ID)
+                .ok()
+                .map(|p| p.to_string())
+                .unwrap_or_default();
+            if instance_id.is_empty() {
+                continue;
+            }
+            let Some(slot) = read_mixxyvox_slot_id_from_instance(&instance_id) else {
+                continue;
+            };
+            let name = store
+                .GetValue(&PKEY_Device_DeviceDesc)
+                .ok()
+                .or_else(|| store.GetValue(&PKEY_Device_FriendlyName).ok())
+                .map(|p| p.to_string())
+                .unwrap_or_else(|| format!("MixxyVox Virtual Mic {}", slot + 1));
+            out.push(VirtualMicInfo {
+                slot,
+                endpoint_id,
+                name,
+            });
+        }
+    }
+    out.sort_by_key(|m| m.slot);
+    out
+}
+
+#[cfg(windows)]
+pub fn mixxyvox_driver_available() -> bool {
+    if let Ok(h) = open_mixxyvox_vad_handle() {
+        unsafe {
+            let _ = windows::Win32::Foundation::CloseHandle(h);
+        }
+        true
+    } else {
+        false
+    }
+}
+
+#[cfg(windows)]
+fn windows_render_virtual_mic_loop(
+    slot: usize,
+    name: &str,
+    mut cons: ringbuf::HeapCons<Frame51>,
+    stop: Arc<AtomicBool>,
+    target_fill: Arc<AtomicUsize>,
+    info: Arc<RwLock<BusRuntimeInfo>>,
+) -> Result<(), String> {
+    use std::time::{Duration, Instant};
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::IO::DeviceIoControl;
+
+    let handle = open_mixxyvox_vad_handle()?;
+    {
+        let mut st = info.write();
+        st.negotiated_mode = format!("Virtual Mic {} (48kHz 2.0)", slot + 1);
+        st.device_dropped = false;
+        st.reconnecting = false;
+        st.error = None;
+    }
+
+    let clear_req = [slot as u32];
+    let mut returned = 0u32;
+    unsafe {
+        let _ = DeviceIoControl(
+            handle,
+            IOCTL_MIXXYVOX_CLEAR_SLOT,
+            Some(clear_req.as_ptr() as *const _),
+            4,
+            None,
+            0,
+            Some(&mut returned),
+            None,
+        );
+    }
+
+    const CHUNK_FRAMES: usize = 480; // 10ms @ 48kHz
+    let mut packet = vec![0u8; 8 + CHUNK_FRAMES * 4];
+    packet[0..4].copy_from_slice(&(slot as u32).to_le_bytes());
+
+    let mut next_tick = Instant::now();
+    let mut ring_buf = [[0.0f32; CHANNELS_51]; CHUNK_FRAMES];
+
+    while !stop.load(Ordering::Acquire) {
+        let tf = target_fill.load(Ordering::Relaxed);
+        // Drain excess frames if ring grew way past target_fill
+        let occ = cons.occupied_len();
+        if occ > tf + CHUNK_FRAMES * 4 {
+            let skip = occ - tf;
+            for _ in 0..skip {
+                let _ = cons.try_pop();
+            }
+        }
+
+        let mut popped = 0usize;
+        while popped < CHUNK_FRAMES {
+            if let Some(f) = cons.try_pop() {
+                ring_buf[popped] = f;
+                popped += 1;
+            } else {
+                break;
+            }
+        }
+        // Pad with silence if underflowing
+        for f in &mut ring_buf[popped..CHUNK_FRAMES] {
+            *f = [0.0; CHANNELS_51];
+        }
+
+        packet[4..8].copy_from_slice(&(CHUNK_FRAMES as u32).to_le_bytes());
+        for (i, frame) in ring_buf.iter().enumerate() {
+            // Downmix 5.1 -> Stereo 16-bit PCM for Windows Microphone input
+            let l = (frame[CH_FL] + 0.7071 * frame[CH_FC] + 0.7071 * frame[CH_RL]).clamp(-1.0, 1.0);
+            let r = (frame[CH_FR] + 0.7071 * frame[CH_FC] + 0.7071 * frame[CH_RR]).clamp(-1.0, 1.0);
+            let li = (l * 32767.0) as i16;
+            let ri = (r * 32767.0) as i16;
+            let off = 8 + i * 4;
+            packet[off..off + 2].copy_from_slice(&li.to_le_bytes());
+            packet[off + 2..off + 4].copy_from_slice(&ri.to_le_bytes());
+        }
+
+        let ok = unsafe {
+            DeviceIoControl(
+                handle,
+                IOCTL_MIXXYVOX_WRITE_AUDIO,
+                Some(packet.as_ptr() as *const _),
+                packet.len() as u32,
+                None,
+                0,
+                Some(&mut returned),
+                None,
+            )
+        };
+        if ok.is_err() {
+            unsafe {
+                let _ = CloseHandle(handle);
+            }
+            return Err(format!("Virtual Mic '{name}' disconnected"));
+        }
+
+        next_tick += Duration::from_millis(10);
+        let now = Instant::now();
+        if next_tick > now {
+            std::thread::sleep(next_tick - now);
+        } else {
+            next_tick = now;
+        }
+    }
+
+    unsafe {
+        let _ = DeviceIoControl(
+            handle,
+            IOCTL_MIXXYVOX_CLEAR_SLOT,
+            Some(clear_req.as_ptr() as *const _),
+            4,
+            None,
+            0,
+            Some(&mut returned),
+            None,
+        );
+        let _ = CloseHandle(handle);
+    }
+    Ok(())
 }
 
 #[cfg(all(test, windows))]

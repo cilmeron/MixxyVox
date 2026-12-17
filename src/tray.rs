@@ -1,7 +1,7 @@
 //! Native Windows System Tray (Notification Area) icon & Windows Startup (`HKCU\...\Run`) helper.
 //!
 //! Zero external dependencies beyond `windows` 0.58:
-//! - Adds/removes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\VoxMixBanana` (no UAC needed).
+//! - Adds/removes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\MixxyVoxBanana` (no UAC needed).
 //! - Hosts a dedicated hidden Win32 window for `Shell_NotifyIconW` so left-click / double-click
 //!   restores the hidden window directly via `ShowWindow` + `SetForegroundWindow` (even while
 //!   `eframe` is paused in hidden state!), and right-click shows Open / Restart Audio / Quit.
@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::thread::{self, JoinHandle};
 
 pub const MAIN_WINDOW_TITLE: &str =
-    "VoxMix Banana 5.1 — Studio WASAPI Mixer & Real-Time AC-3 TOSLINK";
+    "MixxyVox Banana 5.1 — Studio WASAPI Mixer & Real-Time AC-3 TOSLINK";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayAction {
@@ -30,7 +30,7 @@ pub fn format_autostart_command(exe_path: &str, start_in_tray: bool) -> String {
     }
 }
 
-/// Reads whether `VoxMixBanana` is currently registered in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+/// Reads whether `MixxyVoxBanana` is currently registered in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 pub fn is_autostart_enabled() -> bool {
     #[cfg(windows)]
     unsafe {
@@ -41,7 +41,7 @@ pub fn is_autostart_enabled() -> bool {
         };
 
         let subkey = HSTRING::from("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-        let val_name = HSTRING::from("VoxMixBanana");
+        let val_name = HSTRING::from("MixxyVoxBanana");
         let mut hkey = HKEY::default();
         if RegOpenKeyExW(HKEY_CURRENT_USER, &subkey, 0, KEY_READ, &mut hkey) != ERROR_SUCCESS {
             return false;
@@ -71,7 +71,7 @@ pub fn set_autostart_enabled(enabled: bool, start_in_tray: bool) -> Result<(), S
         };
 
         let subkey = HSTRING::from("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
-        let val_name = HSTRING::from("VoxMixBanana");
+        let val_name = HSTRING::from("MixxyVoxBanana");
         let mut hkey = HKEY::default();
         let open_err = RegOpenKeyExW(HKEY_CURRENT_USER, &subkey, 0, KEY_SET_VALUE, &mut hkey);
         if open_err != ERROR_SUCCESS {
@@ -177,7 +177,7 @@ impl SystemTrayHandle {
         let tray_c = Arc::clone(&tray_hwnd);
 
         let join = thread::Builder::new()
-            .name("voxmix-system-tray".into())
+            .name("mixxyvox-system-tray".into())
             .spawn(move || {
                 #[cfg(windows)]
                 win_tray::run_tray_loop(egui_ctx, action_tx, engine_cmd_tx, main_c, fq_c, tray_c);
@@ -305,7 +305,7 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
         }
     }
 
-    /// Creates a crisp 32x32 Win32 HICON matching VoxMix Banana's 3-bar dark studio badge.
+    /// Creates a crisp 32x32 Win32 HICON matching MixxyVox Banana's 3-bar dark studio badge.
     unsafe fn create_studio_hicon() -> Option<HICON> {
         let size = 32i32;
         let mut bmi: BITMAPINFO = std::mem::zeroed();
@@ -377,7 +377,7 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
         nid.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         nid.uCallbackMessage = WM_TRAYICON;
         nid.hIcon = hicon;
-        write_wide_tip(&mut nid.szTip, "VoxMix Banana 5.1 — Running");
+        write_wide_tip(&mut nid.szTip, "MixxyVox Banana 5.1 — Running");
         let _ = Shell_NotifyIconW(NIM_ADD, &nid);
     }
 
@@ -445,9 +445,9 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
                     return LRESULT(0);
                 } else if mouse_msg == WM_RBUTTONUP {
                     if let Ok(hmenu) = CreatePopupMenu() {
-                        let open_txt = HSTRING::from("Open VoxMix Banana 5.1");
+                        let open_txt = HSTRING::from("Open MixxyVox Banana 5.1");
                         let rest_txt = HSTRING::from("Restart Audio Engine");
-                        let quit_txt = HSTRING::from("Quit VoxMix");
+                        let quit_txt = HSTRING::from("Quit MixxyVox");
                         let _ = AppendMenuW(hmenu, MF_STRING, IDM_OPEN, PCWSTR(open_txt.as_ptr()));
                         let _ =
                             AppendMenuW(hmenu, MF_STRING, IDM_RESTART, PCWSTR(rest_txt.as_ptr()));
@@ -511,7 +511,7 @@ use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
             let Ok(hinst) = GetModuleHandleW(None) else {
                 return;
             };
-            let class_name = HSTRING::from("VoxMixBananaTrayClass");
+            let class_name = HSTRING::from("MixxyVoxBananaTrayClass");
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(wnd_proc),
                 hInstance: hinst.into(),
@@ -579,12 +579,12 @@ mod tests {
     #[test]
     fn test_autostart_command_formatting() {
         assert_eq!(
-            format_autostart_command(r"C:\Apps\voxmix-banana.exe", false),
-            "\"C:\\Apps\\voxmix-banana.exe\""
+            format_autostart_command(r"C:\Apps\mixxyvox-banana.exe", false),
+            "\"C:\\Apps\\mixxyvox-banana.exe\""
         );
         assert_eq!(
-            format_autostart_command(r"C:\Apps\voxmix-banana.exe", true),
-            "\"C:\\Apps\\voxmix-banana.exe\" --tray"
+            format_autostart_command(r"C:\Apps\mixxyvox-banana.exe", true),
+            "\"C:\\Apps\\mixxyvox-banana.exe\" --tray"
         );
     }
 }
