@@ -58,11 +58,16 @@ jobs:
           $KitInc = "C:\Program Files (x86)\Windows Kits\10\Include\$KitVer"
           $KitLib = "C:\Program Files (x86)\Windows Kits\10\Lib\$KitVer"
           $KitBinX86 = "C:\Program Files (x86)\Windows Kits\10\bin\$KitVer\x86"
+          $SdkVer = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\Include" -Directory |
+            Where-Object { Test-Path (Join-Path $_.FullName "shared\specstrings.h") } |
+            Select-Object -First 1 -ExpandProperty Name
+          if (-not $SdkVer) { throw "Could not find Windows SDK shared/specstrings.h" }
+          $SdkInc = "C:\Program Files (x86)\Windows Kits\10\Include\$SdkVer"
 
           & (Join-Path $VcBin "cl.exe") /nologo /c /kernel /Zp8 /W3 /WX- /O2 /Oi /Oy- `
             /D _AMD64_ /D AMD64 /D _WIN64 /D WINNT=1 /D NTDDI_VERSION=0x0A000008 /D WINVER=0x0A00 /D _WIN32_WINNT=0x0A00 `
             /GF /Gm- /EHs-c- /GR- /GS- /Gy /Zc:wchar_t- /Zc:forScope /Zc:inline `
-            "/I$KitInc\km\crt" "/I$KitInc\km" "/I$KitInc\shared" "/I$KitInc\um" "/I$($MsvcBase.FullName)\include" `
+            "/I$KitInc\km\crt" "/I$KitInc\km" "/I$SdkInc\shared" "/I$SdkInc\um" "/I$($MsvcBase.FullName)\include" `
             /Fo"driver\build\mixxyvox_vad.obj" "driver\mixxyvox_vad.cpp"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

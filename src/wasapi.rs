@@ -2038,64 +2038,42 @@ fn windows_capture_loop(
         let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
 
         let (client, wf, is_float, bits_per_sample, is_submix_bridge) = match &source {
-            InputSource::LoopbackDevice { id, name } => {
-                let is_vb_bridge = is_virtual_audio_bridge(name, "");
+            InputSource::LoopbackDevice { id, .. } => {
+                // Always use direct WASAPI endpoint loopback on the target device so
+                // AudioCategory_Communications streams (like Microsoft Teams WebRTC)
+                // are captured reliably alongside normal 2.0/5.1 audio.
+                let enumerator: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
+                        .map_err(|e| format!("IMMDeviceEnumerator failed: {e}"))?;
+                let wide_id = HSTRING::from(id.as_str());
+                let device = enumerator
+                    .GetDevice(&wide_id)
+                    .map_err(|e| format!("Device not found: {e}"))?;
+                let client: IAudioClient = device
+                    .Activate(CLSCTX_ALL, None)
+                    .map_err(|e| format!("IAudioClient activate failed: {e}"))?;
 
-                let submix_try = if is_vb_bridge {
-                    activate_process_loopback_client(std::process::id(), true).and_then(|c| {
-                        let wf51 = make_51_float_waveformat();
-                        c.Initialize(
-                            AUDCLNT_SHAREMODE_SHARED,
-                            AUDCLNT_STREAMFLAGS_LOOPBACK,
-                            400_000,
-                            0,
-                            (&wf51 as *const WAVEFORMATEXTENSIBLE) as *const WAVEFORMATEX,
-                            None,
-                        )
-                        .map_err(|e| format!("5.1 Submix Loopback init failed: {e}"))?;
-                        Ok((c, wf51.Format, true, 32u16, true))
-                    })
-                } else {
-                    Err(String::new())
-                };
+                let mix_ptr = client
+                    .GetMixFormat()
+                    .map_err(|e| format!("GetMixFormat failed: {e}"))?;
+                let wf = *mix_ptr;
+                let (is_float, bps) = inspect_wave_format(mix_ptr);
 
-                match submix_try {
-                    Ok(ok) => ok,
-                    Err(_) => {
-                        let enumerator: IMMDeviceEnumerator =
-                            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)
-                                .map_err(|e| format!("IMMDeviceEnumerator failed: {e}"))?;
-                        let wide_id = HSTRING::from(id.as_str());
-                        let device = enumerator
-                            .GetDevice(&wide_id)
-                            .map_err(|e| format!("Device not found: {e}"))?;
-                        let client: IAudioClient = device
-                            .Activate(CLSCTX_ALL, None)
-                            .map_err(|e| format!("IAudioClient activate failed: {e}"))?;
-
-                        let mix_ptr = client
-                            .GetMixFormat()
-                            .map_err(|e| format!("GetMixFormat failed: {e}"))?;
-                        let wf = *mix_ptr;
-                        let (is_float, bps) = inspect_wave_format(mix_ptr);
-
-                        client
-                            .Initialize(
-                                AUDCLNT_SHAREMODE_SHARED,
-                                AUDCLNT_STREAMFLAGS_LOOPBACK,
-                                400_000,
-                                0,
-                                mix_ptr,
-                                None,
-                            )
-                            .map_err(|e| {
-                                CoTaskMemFree(Some(mix_ptr as *const _));
-                                format!("WASAPI loopback init failed: {e}")
-                            })?;
+                client
+                    .Initialize(
+                        AUDCLNT_SHAREMODE_SHARED,
+                        AUDCLNT_STREAMFLAGS_LOOPBACK,
+                        400_000,
+                        0,
+                        mix_ptr,
+                        None,
+                    )
+                    .map_err(|e| {
                         CoTaskMemFree(Some(mix_ptr as *const _));
-                        (client, wf, is_float, bps, false)
-                    }
-                }
+                        format!("WASAPI loopback init failed: {e}")
+                    })?;
+                CoTaskMemFree(Some(mix_ptr as *const _));
+                (client, wf, is_float, bps, false)
             }
             InputSource::CaptureDevice { id, .. } => {
                 let enumerator: IMMDeviceEnumerator =
@@ -3412,6 +3390,8 @@ mod unit_tests {
 const IOCTL_MIXXYVOX_WRITE_AUDIO: u32 = 0x8000_A004;
 #[cfg(windows)]
 const IOCTL_MIXXYVOX_CLEAR_SLOT: u32 = 0x8000_A008;
+#[cfg(windows)]
+const IOCTL_MIXXYVOX_GET_STATUS: u32 = 0x8000_600C;
 
 #[cfg(windows)]
 fn open_mixxyvox_vad_handle() -> Result<windows::Win32::Foundation::HANDLE, String> {
@@ -3680,24 +3660,10 @@ fn windows_render_virtual_mic_loop(
         );
     }
 
-    // Pre-fill 30ms (1440 frames) of silence as a jitter cushion so kernel WaveRT DPC
-    // (15.6ms timer ticks) never drains the ring buffer to 0 and injects silence gaps.
     const PREFILL_FRAMES: usize = 1440;
     let mut prefill = vec![0u8; 8 + PREFILL_FRAMES * 4];
     prefill[0..4].copy_from_slice(&(slot as u32).to_le_bytes());
     prefill[4..8].copy_from_slice(&(PREFILL_FRAMES as u32).to_le_bytes());
-    unsafe {
-        let _ = DeviceIoControl(
-            handle,
-            IOCTL_MIXXYVOX_WRITE_AUDIO,
-            Some(prefill.as_ptr() as *const _),
-            prefill.len() as u32,
-            None,
-            0,
-            Some(&mut returned),
-            None,
-        );
-    }
 
     const MAX_CHUNK_FRAMES: usize = 1920; // up to 40ms catch-up per IOCTL
     let mut packet = vec![0u8; 8 + MAX_CHUNK_FRAMES * 4];
@@ -3708,8 +3674,85 @@ fn windows_render_virtual_mic_loop(
     }
 
     let mut ring_buf = [[0.0f32; CHANNELS_51]; MAX_CHUNK_FRAMES];
+    let mut was_streaming = false;
 
     while !stop.load(Ordering::Acquire) {
+        // Query kernel driver to see if any Windows app is actively capturing this slot
+        let mut status_buf = [0u32; 5];
+        let status_ok = unsafe {
+            DeviceIoControl(
+                handle,
+                IOCTL_MIXXYVOX_GET_STATUS,
+                None,
+                0,
+                Some(status_buf.as_mut_ptr() as *mut _),
+                20,
+                Some(&mut returned),
+                None,
+            )
+        }
+        .is_ok();
+        let is_streaming = if status_ok {
+            if slot < 32 {
+                (status_buf[3] & (1u32 << slot)) != 0
+            } else if slot < 64 {
+                (status_buf[4] & (1u32 << (slot - 32))) != 0
+            } else {
+                false
+            }
+        } else {
+            true
+        };
+
+        if !is_streaming {
+            if was_streaming {
+                unsafe {
+                    let _ = DeviceIoControl(
+                        handle,
+                        IOCTL_MIXXYVOX_CLEAR_SLOT,
+                        Some(clear_req.as_ptr() as *const _),
+                        4,
+                        None,
+                        0,
+                        Some(&mut returned),
+                        None,
+                    );
+                }
+                was_streaming = false;
+            }
+            // Drain incoming ring frames so we stay at 0ms latency while idle
+            while cons.try_pop().is_some() {}
+            std::thread::sleep(Duration::from_millis(4));
+            continue;
+        }
+
+        if !was_streaming {
+            was_streaming = true;
+            // Fresh 30ms jitter cushion right as Teams/app starts capturing
+            unsafe {
+                let _ = DeviceIoControl(
+                    handle,
+                    IOCTL_MIXXYVOX_CLEAR_SLOT,
+                    Some(clear_req.as_ptr() as *const _),
+                    4,
+                    None,
+                    0,
+                    Some(&mut returned),
+                    None,
+                );
+                let _ = DeviceIoControl(
+                    handle,
+                    IOCTL_MIXXYVOX_WRITE_AUDIO,
+                    Some(prefill.as_ptr() as *const _),
+                    prefill.len() as u32,
+                    None,
+                    0,
+                    Some(&mut returned),
+                    None,
+                );
+            }
+        }
+
         let tf = target_fill.load(Ordering::Relaxed);
         let mut occ = cons.occupied_len();
         if occ > tf + MAX_CHUNK_FRAMES * 2 {
@@ -3878,9 +3921,14 @@ mod host_probe_tests {
             send_frames(1440);
             let mut captured: Vec<f32> = Vec::new();
             windows::Win32::Media::timeBeginPeriod(1);
+            let mut next_t = std::time::Instant::now();
             for _ in 0..120 {
                 send_frames(240); // 5ms worth per 5ms tick
-                std::thread::sleep(Duration::from_millis(5));
+                next_t += Duration::from_millis(5);
+                let now = std::time::Instant::now();
+                if next_t > now {
+                    std::thread::sleep(next_t - now);
+                }
                 while let Ok(nf) = capture.GetNextPacketSize() {
                     if nf == 0 {
                         break;
@@ -3922,14 +3970,31 @@ mod host_probe_tests {
             }
             let dur_s = tail.len() as f32 / wf.nSamplesPerSec as f32;
             let est_hz = zc as f32 / dur_s.max(0.001);
+            // Also measure a 100ms middle window (samples 9600..14400) free of start/end silence
+            let mid = if captured.len() >= 14400 {
+                &captured[9600..14400]
+            } else {
+                tail
+            };
+            let mut mid_zc = 0usize;
+            for w in mid.windows(2) {
+                if w[0] <= 0.0 && w[1] > 0.0 {
+                    mid_zc += 1;
+                }
+            }
+            let mid_hz = mid_zc as f32 / (mid.len() as f32 / wf.nSamplesPerSec as f32);
             println!(
-                "Captured {} samples ({:.3}s), RMS={:.4}, rising-ZC={}, est_freq={:.1} Hz (expected 440.0 Hz)",
+                "Captured {} samples ({:.3}s), RMS={:.4}, rising-ZC={}, est_freq={:.1} Hz, mid_100ms_freq={:.1} Hz (expected 440.0 Hz)",
                 captured.len(),
                 dur_s,
                 rms,
                 zc,
-                est_hz
+                est_hz,
+                mid_hz
             );
+            if captured.len() >= 10040 {
+                println!("mid[10000..10030] = {:?}", &captured[10000..10030].iter().map(|v| (v * 1000.0).round() / 1000.0).collect::<Vec<_>>());
+            }
         }
     }
 
