@@ -2,6 +2,7 @@
 name = "mixxyvox-banana"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
 description = "Clean-room Rust recreation of Voicemeeter Banana with native 5.1 surround mixing, real-time Dolby Digital AC-3 5.1 TOSLINK (IEC 61937 WASAPI Exclusive) output, and Modern Dark Pro Studio UI"
 
 [dependencies]
